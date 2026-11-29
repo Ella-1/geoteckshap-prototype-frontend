@@ -26,6 +26,9 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
       const s = await api<Session>("/auth/session");
       if (!s.user.emailVerified) return router.replace("/verify");
       if (!s.actor) return router.replace("/workspace");
+      // An organisation that requires two-step sign-in sends people without it to set it up first.
+      const twoStep = await api<{ enabled: boolean; requiredByOrg: boolean }>("/account/two-step").catch(() => null);
+      if (twoStep?.requiredByOrg && !twoStep.enabled && !window.location.pathname.startsWith("/account")) router.replace("/account?setup=two-step");
       setSession(s);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) router.replace(`/login?next=${encodeURIComponent(path)}`);
