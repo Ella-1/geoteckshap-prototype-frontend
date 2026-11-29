@@ -1,35 +1,8 @@
-// The Geotekshap mark: three ground layers stacked like a borehole log.
-export function Logo({ size = 40 }: { size?: number }) {
-  const bar = Math.max(3, Math.round(size / 10));
-  return (
-    <span
-      aria-hidden="true"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.28,
-        background: "var(--violet)",
-        display: "inline-flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        gap: Math.round(size / 10),
-        padding: `0 ${Math.round(size * 0.23)}px`,
-        flex: "none",
-      }}
-    >
-      <i style={{ display: "block", height: bar, borderRadius: 2, background: "#fff" }} />
-      <i style={{ display: "block", height: bar, borderRadius: 2, background: "#fff", opacity: 0.75, marginLeft: size * 0.12 }} />
-      <i style={{ display: "block", height: bar, borderRadius: 2, background: "#fff", opacity: 0.5, marginRight: size * 0.15 }} />
-    </span>
-  );
-}
+import Image from "next/image";
 
-export function SectionMark() {
-  return (
-    <span className="mark" aria-hidden="true">
-      <i style={{ background: "#f4f4f6" }} />
-      <i style={{ background: "#75757f", marginLeft: 5 }} />
-      <i style={{ background: "#45454f", marginRight: 7 }} />
-    </span>
-  );
+/** The Geotekshap logo: the round mark (borehole through the soil layers, the city above, the network of data).
+ *  Used in the navigation bar and the footer only. Decorative next to the written name, so alt is empty. */
+export function Logo({ size = 40, alt = "" }: { size?: number; alt?: string }) {
+  const src = size > 64 ? "/brand/logo-256.png" : "/brand/logo-128.png";
+  return <Image src={src} alt={alt} width={size} height={size} priority style={{ borderRadius: "50%", flex: "none", display: "block" }} />;
 }
