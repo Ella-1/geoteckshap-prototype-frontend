@@ -1,0 +1,90 @@
+// Shapes returned by the Geotekshap API (see the backend's docs/API.md).
+
+export type User = { id: string; name: string; email: string; emailVerified: boolean; jobTitle: string; phone: string };
+export type Organization = { id: string; name: string; country: string; kind: string };
+export type Actor = { userId: string; orgId: string; roles: string[]; guest: boolean };
+export type Workspace = { orgId: string; name: string; kind: string; roles: string[] };
+export type Session = { user: User; organization: Organization | null; actor: Actor | null; workspaces: Workspace[] | null; expiresAt: string };
+
+export type Project = {
+  id: string;
+  version: number;
+  status: string;
+  updatedAt: string;
+  values: { projectId: string; projectName: string; client: string; siteName: string; region: string; address: string; projectType: string };
+};
+
+export type QualityIssue = { code: string; message: string };
+export type Quality = { ok: boolean; readable: boolean; issues: QualityIssue[]; width: number; height: number; brightness: number; sharpness: number };
+
+export type DocStatus = "uploading" | "checking" | "needs_attention" | "ready" | "reading" | "read" | "failed" | "rejected";
+export type ValueStatus = "sure" | "checked" | "needs_you" | "confirmed" | "rejected";
+
+export type DocValue = {
+  id: string;
+  documentId: string;
+  test: string;
+  field: string;
+  label: string;
+  value: string;
+  unit: string;
+  sampleCode: string;
+  boreholeCode: string;
+  confidence: number;
+  source: Record<string, unknown>;
+  status: ValueStatus;
+  note: string;
+  originalValue: string;
+};
+
+export type Doc = {
+  id: string;
+  projectId: string;
+  name: string;
+  kind: string;
+  size: number;
+  status: DocStatus;
+  quality: Quality;
+  docType: string;
+  docTypeSure: number;
+  pages: number;
+  matched: string[];
+  reader: string;
+  problem: string;
+  createdAt: string;
+  counts: { total: number; needsYou: number };
+  values?: DocValue[];
+};
+
+export type ChecklistItem = { test: string; label: string; why: string; done: boolean; values: number; needsYou: number; samples: string[]; documents: number };
+export type Checklist = { structureType: string; items: ChecklistItem[]; done: number; total: number; needsYou: number; reading: number; readyToReport: boolean };
+
+export type Notification = { id: string; kind: string; title: string; body: string; link: string; createdAt: string; readAt: string | null };
+
+export type SoilAnswer = { name: string; colour: string; soil: string; secondary: string; moisture: string; confidence: number; why: string; tips: string[]; quality: Quality };
+
+export const STRUCTURES: { id: string; label: string; icon: "House" | "Building" | "Buildings2" | "Routing" | "Map" | "Drop" | "Brodcast" | "Category"; projectType: string }[] = [
+  { id: "house", label: "House", icon: "House", projectType: "Building" },
+  { id: "building", label: "Building", icon: "Building", projectType: "Building" },
+  { id: "high_rise", label: "High-rise", icon: "Buildings2", projectType: "Building" },
+  { id: "road", label: "Road", icon: "Routing", projectType: "Road" },
+  { id: "bridge", label: "Bridge", icon: "Map", projectType: "Bridge" },
+  { id: "dam", label: "Dam", icon: "Drop", projectType: "Dam" },
+  { id: "tower", label: "Tower", icon: "Brodcast", projectType: "Tower" },
+  { id: "other", label: "Other", icon: "Category", projectType: "General Geotechnical Investigation" },
+];
+
+export const DOC_TYPES: Record<string, string> = {
+  moisture: "Moisture content",
+  atterberg: "Atterberg limits",
+  grading: "Particle size",
+  compaction: "Compaction",
+  shear_box: "Shear box",
+  cbr: "CBR",
+  borehole_log: "Borehole log",
+  trial_pit_log: "Trial pit log",
+  site_plan: "Site plan",
+  lab_report: "Lab report (several tests)",
+  not_relevant: "Not soil data",
+  unknown: "Not sure yet",
+};
