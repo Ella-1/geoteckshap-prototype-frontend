@@ -323,3 +323,58 @@ textarea.input {
     grid-template-columns: 1fr;
   }
 }
+
+/* Sign-in pages: card centred on the screen, larger on big screens. */
+.auth {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 40px 16px;
+}
+/* An empty block the size of the logo row below the card, so the card itself sits in the middle. */
+.auth::after {
+  content: "";
+  height: 40px;
+}
+.auth-brand {
+  height: 40px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--text);
+  font: 600 20px var(--font-display);
+}
+.auth-card {
+  width: min(460px, 100%);
+  padding: 28px;
+}
+@media (min-width: 1200px) {
+  .auth {
+    gap: 36px;
+  }
+  .auth-brand {
+    font-size: 24px;
+  }
+  .auth-card {
+    width: 560px;
+    padding: 44px;
+  }
+  .auth-card h1 {
+    font-size: 32px !important;
+    line-height: 40px;
+  }
+  .auth-card .input {
+    min-height: 52px;
+    font-size: 16px;
+  }
+  .auth-card .btn {
+    min-height: 52px;
+    font-size: 16px;
+  }
+  .auth-card .field label {
+    font-size: 14px;
+  }
+}
