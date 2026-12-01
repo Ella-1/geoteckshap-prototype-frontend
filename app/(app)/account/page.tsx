@@ -28,10 +28,52 @@ export default function AccountPage() {
             {session.user.name} · {session.user.email} · {session.organization?.name}
           </p>
         </div>
+        <PasswordCard />
         <TwoStepCard />
         <DevicesCard />
       </main>
     </AppShell>
+  );
+}
+
+function PasswordCard() {
+  const { busy, run, fieldError, formError } = useSubmit();
+  const [done, setDone] = useState(false);
+  return (
+    <form
+      className="card pad stack"
+      aria-labelledby="password-title"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const f = new FormData(form);
+        setDone(false);
+        run(async () => {
+          await api("/me/password", { body: { current: f.get("current"), next: f.get("next") } });
+          form.reset();
+          setDone(true);
+        });
+      }}
+    >
+      <div className="row">
+        <Icon name="Key" />
+        <h2 id="password-title">Password</h2>
+      </div>
+      <p className="muted small">Got a temporary password from your admin? Replace it here with one only you know. Your other devices are signed out.</p>
+      <div className="grid-2">
+        <Field id="current" label="Current password" type="password" autoComplete="current-password" required error={fieldError("current")} />
+        <Field id="next" label="New password" type="password" autoComplete="new-password" required minLength={10} hint="At least 10 characters, with a letter and a number." error={fieldError("password")} />
+      </div>
+      <FormError message={formError} />
+      {done && (
+        <div className="banner ok" role="status">
+          <Icon name="TickCircle" /> Password changed.
+        </div>
+      )}
+      <button className="btn primary" style={{ alignSelf: "flex-start" }} disabled={busy}>
+        {busy ? "Saving…" : "Change password"}
+      </button>
+    </form>
   );
 }
 
