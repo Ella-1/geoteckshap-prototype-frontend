@@ -84,9 +84,14 @@ export default function ResultsPage() {
             <span className="muted small">Results and report</span>
             <h1 style={{ marginTop: 4 }}>{ready ? "Ready to report" : "Report draft"}</h1>
           </div>
-          <button className="btn primary" onClick={() => window.print()}>
-            <Icon name="Printer" size={18} /> Print or save as PDF
-          </button>
+          <div className="row">
+            <button className="btn" onClick={() => window.print()}>
+              <Icon name="Printer" size={18} /> Print summary
+            </button>
+            <Link className="btn primary" href={`/projects/${id}/report`}>
+              <Icon name="DocumentText" size={18} /> Full report
+            </Link>
+          </div>
         </div>
         {!ready && checklist && (
           <div className="banner warn no-print">
@@ -302,7 +307,7 @@ export default function ResultsPage() {
                   <ul className="report-summary">
                     {report.foundation.averages.map((a) => (
                       <li key={a.depth}>
-                        Average allowable bearing pressure at {a.depth} m: <b>{Math.round(a.qa)} kPa</b> ({a.holes.join(", ")}).
+                        Average allowable bearing pressure at {a.label} m: <b>{Math.round(a.qa)} kPa</b> ({a.holes.join(", ")}).
                       </li>
                     ))}
                     {(report.foundation.settlement ?? []).map((c) => (
