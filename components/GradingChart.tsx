@@ -15,7 +15,7 @@ function fmt(n: number) {
 }
 
 /** Grading curves (% passing against sieve size, log scale) for up to eight samples. */
-export function GradingChart({ samples, title }: { samples: ReportSample[]; title: string }) {
+export function GradingChart({ samples, title, gravel = 4.75, fines = 0.075 }: { samples: ReportSample[]; title: string; gravel?: number; fines?: number }) {
   const list = samples.filter((s) => s.curve.length >= 2).slice(0, SLOTS);
   const box = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<{ x: number; y: number; code: string; size: number; passing: number } | null>(null);
@@ -73,17 +73,17 @@ export function GradingChart({ samples, title }: { samples: ReportSample[]; titl
               {t}
             </text>
           ))}
-          {/* USCS boundaries: fines < 0.075 mm < sand < 4.75 mm < gravel */}
-          {[0.075, 4.75].map((b) => (
+          {/* Boundaries by the standard: BS 5930 fines < 0.063 mm < sand < 2 mm < gravel; USCS 0.075 and 4.75 mm */}
+          {[fines, gravel].map((b) => (
             <line key={b} className="bound" x1={x(b)} x2={x(b)} y1={M.top} y2={H - M.bottom} />
           ))}
-          <text className="zone" x={(M.left + x(0.075)) / 2} y={M.top - 8} textAnchor="middle">
+          <text className="zone" x={(M.left + x(fines)) / 2} y={M.top - 8} textAnchor="middle">
             Fines
           </text>
-          <text className="zone" x={(x(0.075) + x(4.75)) / 2} y={M.top - 8} textAnchor="middle">
+          <text className="zone" x={(x(fines) + x(gravel)) / 2} y={M.top - 8} textAnchor="middle">
             Sand
           </text>
-          <text className="zone" x={(x(4.75) + W - M.right) / 2} y={M.top - 8} textAnchor="middle">
+          <text className="zone" x={(x(gravel) + W - M.right) / 2} y={M.top - 8} textAnchor="middle">
             Gravel
           </text>
           <text className="tick" x={(M.left + W - M.right) / 2} y={H - 6} textAnchor="middle">

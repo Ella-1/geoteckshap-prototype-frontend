@@ -1339,3 +1339,32 @@ table.results td.open {
 .chart-note.warn {
   color: #a3470f;
 }
+.std-pick {
+  display: grid;
+  gap: 4px;
+  min-width: 220px;
+  margin-left: auto;
+  margin-right: 12px;
+}
+.std-pick select {
+  width: 300px;
+  max-width: 100%;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+@media (max-width: 640px) {
+  .std-pick {
+    margin: 0;
+    width: 100%;
+  }
+  .std-pick select {
+    width: 100%;
+  }
+}
+.paper .refs {
+  padding-left: 20px;
+  margin: 4px 0 0;
+}
+.paper .refs li {
+  margin: 2px 0;
+}

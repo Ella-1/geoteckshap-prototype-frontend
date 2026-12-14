@@ -35,6 +35,14 @@ function classified(samples: ReportSample[]) {
   return samples.filter((s) => s.curve.length > 0 || s.fines !== null || s.ll !== null);
 }
 
+// Gravel and sand by the standard's gravel boundary: 2 mm (BS 5930) or 4.75 mm (USCS).
+function fractionsOf(s: ReportSample, gravelSize = 4.75) {
+  if (gravelSize !== 2) return { gravel: s.gravel, sand: s.sand };
+  const gravel = s.passing2 !== null ? Math.round((100 - s.passing2) * 10) / 10 : null;
+  const sand = gravel !== null && s.fines !== null ? Math.round((100 - gravel - s.fines) * 10) / 10 : null;
+  return { gravel, sand };
+}
+
 function depthOf(s: ReportSample) {
   return s.depth === null ? "–" : `${s.depth} m`;
 }
@@ -151,7 +159,7 @@ export default function ResultsPage() {
                         <tr>
                           <th>Sample</th>
                           <th>Depth</th>
-                          <th>Gravel %</th>
+                          <th>Gravel % &gt;{report.standard?.gravel ?? 4.75} mm</th>
                           <th>Sand %</th>
                           <th>Fines %</th>
                           <th>Cu</th>
@@ -159,7 +167,7 @@ export default function ResultsPage() {
                           <th>w %</th>
                           <th>LL %</th>
                           <th>PI %</th>
-                          <th className="class-cell">USCS</th>
+                          <th className="class-cell">{report.standard?.classification ?? "USCS"}</th>
                           <th className="class-cell">AASHTO</th>
                         </tr>
                       </thead>
@@ -168,8 +176,8 @@ export default function ResultsPage() {
                           <tr key={s.code}>
                             <th className="mono">{s.code}</th>
                             <td>{depthOf(s)}</td>
-                            <td>{n(s.gravel)}</td>
-                            <td>{n(s.sand)}</td>
+                            <td>{n(fractionsOf(s, report.standard?.gravel).gravel)}</td>
+                            <td>{n(fractionsOf(s, report.standard?.gravel).sand)}</td>
                             <td>{n(s.fines)}</td>
                             <td>{n(s.cu)}</td>
                             <td>{n(s.cc, 2)}</td>
@@ -177,14 +185,14 @@ export default function ResultsPage() {
                             <td>{n(s.ll)}</td>
                             <td>{s.nonPlastic ? "NP" : n(s.pi)}</td>
                             <td className="class-cell">
-                              {s.uscs.symbol ? (
+                              {s.class.symbol ? (
                                 <>
-                                  <b>{s.uscs.symbol}</b> {s.uscs.name}
+                                  <b>{s.class.symbol}</b> {s.class.name}
                                 </>
                               ) : (
                                 "–"
                               )}
-                              {s.uscs.note && <small>{s.uscs.note}</small>}
+                              {s.class.note && <small>{s.class.note}</small>}
                             </td>
                             <td className="class-cell">
                               {s.aashto.symbol ? <b>{s.aashto.symbol}</b> : "–"}
@@ -204,7 +212,7 @@ export default function ResultsPage() {
                   <h3>Particle size distribution</h3>
                   <div className="grading-grid">
                     {byHole(report.samples).map(([hole, list]) => (
-                      <GradingChart key={hole} title={hole} samples={list} />
+                      <GradingChart key={hole} title={hole} samples={list} gravel={report.standard?.gravel} fines={report.standard?.fines} />
                     ))}
                   </div>
                 </section>
@@ -446,7 +454,7 @@ export default function ResultsPage() {
           )}
 
           <footer className="muted small" style={{ borderTop: "1px solid var(--line-soft)", paddingTop: 12 }}>
-            Values marked “?” were not confirmed by an engineer at the time of printing. Moisture contents and plasticity indices are recalculated from the raw readings where they were given. Classification: USCS (ASTM D2487) and AASHTO (M 145), worked out from the values above; gravel is coarser than 4.75 mm and fines finer than 0.075 mm.
+            Values marked “?” were not confirmed by an engineer at the time of printing. Moisture contents and plasticity indices are recalculated from the raw readings where they were given. {report?.standard?.classNote}
           </footer>
         </article>
       </main>

@@ -454,7 +454,13 @@ export function BearingChart({
 
 /* --------------------------------- Plasticity chart --------------------------------- */
 
-export function PlasticityChart({ samples }: { samples: ReportSample[] }) {
+export function PlasticityChart({
+  samples,
+  bs = false,
+}: {
+  samples: ReportSample[];
+  bs?: boolean;
+}) {
   const pts = samples.filter(
     (s) => s.ll !== null && s.pi !== null && !s.nonPlastic,
   ) as (ReportSample & { ll: number; pi: number })[];
@@ -529,14 +535,19 @@ export function PlasticityChart({ samples }: { samples: ReportSample[] }) {
             </text>
           </g>
         ))}
-        <line
-          x1={x(50)}
-          x2={x(50)}
-          y1={M.top}
-          y2={H - M.bottom}
-          stroke="#999"
-          strokeDasharray="4 3"
-        />
+        {(bs ? [35, 50, 70, 90] : [50])
+          .filter((l) => l < maxL)
+          .map((l) => (
+            <line
+              key={`b${l}`}
+              x1={x(l)}
+              x2={x(l)}
+              y1={M.top}
+              y2={H - M.bottom}
+              stroke="#999"
+              strokeDasharray="4 3"
+            />
+          ))}
         <polyline
           points={aLine.map(([l, p]) => `${x(l)},${y(p)}`).join(" ")}
           fill="none"
@@ -558,10 +569,25 @@ export function PlasticityChart({ samples }: { samples: ReportSample[] }) {
         >
           A-line
         </text>
-        {label("CL", 38, 22)}
-        {label("CH", 70, 45)}
-        {label("ML", 40, 5)}
-        {label("MH", 75, 20)}
+        {bs ? (
+          <>
+            {label("CL", 26, 8.5)}
+            {label("CI", 42.5, 22)}
+            {label("CH", 60, 33)}
+            {label("CV", 80, 48)}
+            {label("ML", 30, 2)}
+            {label("MI", 42.5, 5)}
+            {label("MH", 60, 10)}
+            {label("MV", 80, 18)}
+          </>
+        ) : (
+          <>
+            {label("CL", 38, 22)}
+            {label("CH", 70, 45)}
+            {label("ML", 40, 5)}
+            {label("MH", 75, 20)}
+          </>
+        )}
         {pts.map((p, i) => (
           <circle
             key={p.code}

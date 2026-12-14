@@ -127,6 +127,8 @@ export type ReportSample = {
   compactionCurve?: { w: number; dd: number }[];
   gs: number | null;
   nonPlastic: boolean;
+  class: SoilClass; // by the report's standard (BS 5930 or USCS)
+  bs: SoilClass;
   uscs: SoilClass;
   aashto: SoilClass;
   layer: string;
@@ -177,4 +179,16 @@ export type Foundation = {
   settlement: SettlementCheck[] | null;
   notes: string[] | null;
 };
-export type LabReport = { samples: ReportSample[]; holes: ReportHole[]; summary: string[]; foundation: Foundation | null; narrative: Narrative };
+export type DesignStandard = "BS8004" | "EC7" | "ASTM";
+export type ReportStandard = {
+  code: DesignStandard;
+  name: string;
+  classification: string; // "BS 5930" or "USCS"
+  gravel: number; // mm
+  fines: number; // mm
+  references: string[];
+  note: string;
+  classNote: string;
+  project: boolean; // chosen for this project rather than the organisation default
+};
+export type LabReport = { standard: ReportStandard; samples: ReportSample[]; holes: ReportHole[]; summary: string[]; foundation: Foundation | null; narrative: Narrative };

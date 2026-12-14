@@ -18,7 +18,12 @@ import {
   SptChart,
 } from "@/components/report/Charts";
 import { api, errorText } from "@/lib/api";
-import type { BearingRow, LabReport, ReportSample } from "@/lib/types";
+import type {
+  BearingRow,
+  DesignStandard,
+  LabReport,
+  ReportSample,
+} from "@/lib/types";
 
 function n(v: number | null | undefined, digits = 1) {
   if (v === null || v === undefined) return "";
@@ -118,7 +123,13 @@ function BearingTable({ rows, fos }: { rows: BearingRow[]; fos: number }) {
   );
 }
 
-function LabSummary({ samples }: { samples: ReportSample[] }) {
+function LabSummary({
+  samples,
+  classLabel,
+}: {
+  samples: ReportSample[];
+  classLabel: string;
+}) {
   const rows = samples.filter(
     (s) =>
       s.gs !== null ||
@@ -152,15 +163,15 @@ function LabSummary({ samples }: { samples: ReportSample[] }) {
             <th rowSpan={2}>γ (kN/m³)</th>
             <th colSpan={2}>Shear box</th>
             <th colSpan={2}>Compaction</th>
-            <th rowSpan={2}>USCS</th>
+            <th rowSpan={2}>{classLabel}</th>
           </tr>
           <tr>
             <th>LL (%)</th>
             <th>PL (%)</th>
             <th>PI (%)</th>
-            <th>#10 (2 mm)</th>
-            <th>#36 (425 µm)</th>
-            <th>#200 (75 µm)</th>
+            <th>{classLabel === "USCS" ? "#10 (2 mm)" : "2 mm"}</th>
+            <th>{classLabel === "USCS" ? "#40 (425 µm)" : "425 µm"}</th>
+            <th>{classLabel === "USCS" ? "#200 (75 µm)" : "75 µm"}</th>
             <th>Cv (m²/yr)</th>
             <th>Mv (m²/MN)</th>
             <th>C (kN/m²)</th>
@@ -180,7 +191,7 @@ function LabSummary({ samples }: { samples: ReportSample[] }) {
                   </th>
                 )}
                 <td>{s.depth ?? ""}</td>
-                <td className="text">{s.layer || s.uscs.name}</td>
+                <td className="text">{s.layer || s.class.name}</td>
                 <td>{n(s.moisture, 1)}</td>
                 <td>{n(s.gs, 2)}</td>
                 <td>{np(s, s.ll)}</td>
@@ -196,7 +207,7 @@ function LabSummary({ samples }: { samples: ReportSample[] }) {
                 <td>{n(s.phi, 0)}</td>
                 <td>{n(s.mdd, 2)}</td>
                 <td>{n(s.omc, 1)}</td>
-                <td>{s.uscs.symbol}</td>
+                <td>{s.class.symbol}</td>
               </tr>
             )),
           )}
@@ -213,11 +224,27 @@ export default function FullReportPage() {
   const [report, setReport] = useState<LabReport | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [saving, setSaving] = useState(false);
   useEffect(() => {
     api<LabReport>(`/projects/${id}/report`)
       .then(setReport)
       .catch((e) => setError(errorText(e)));
   }, [id]);
+  const chooseStandard = async (code: DesignStandard | "") => {
+    setSaving(true);
+    setError(null);
+    try {
+      await api(`/projects/${id}/standard`, {
+        method: "PUT",
+        body: { designStandard: code },
+      });
+      setReport(await api<LabReport>(`/projects/${id}/report`));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const ready = checklist?.readyToReport ?? false;
   const org = session.organization?.name ?? "the consultant";
@@ -285,7 +312,23 @@ export default function FullReportPage() {
   const app = (key: string) =>
     String.fromCharCode(65 + appendices.findIndex((a) => a.key === key));
   const hasClass =
-    r?.samples.some((s) => s.uscs.symbol || s.aashto.symbol) ?? false;
+    r?.samples.some((s) => s.class.symbol || s.aashto.symbol) ?? false;
+  const std = r?.standard;
+  const bsGrading = (std?.gravel ?? 4.75) === 2;
+  // Gravel, sand and fines by the standard's boundaries (BS: 2 mm; USCS: 4.75 mm).
+  const fractions = (s: ReportSample) => {
+    const gravel = bsGrading
+      ? s.passing2 !== null
+        ? Math.round((100 - s.passing2) * 10) / 10
+        : null
+      : s.gravel;
+    const sand = !bsGrading
+      ? s.sand
+      : gravel !== null && s.fines !== null
+        ? Math.round((100 - gravel - s.fines) * 10) / 10
+        : null;
+    return { gravel, sand };
+  };
   const tables = [
     ...((nar?.stratigraphy.length ?? 0) > 0 ? ["strata"] : []),
     ...((nar?.groundwater.length ?? 0) > 0 ? ["water"] : []),
@@ -312,6 +355,27 @@ export default function FullReportPage() {
               {ready ? "Site investigation report" : "Report draft"}
             </h1>
           </div>
+          <label className="field compact no-print std-pick">
+            <span className="small muted">Design standard</span>
+            <select
+              className="input"
+              value={std?.project ? std.code : ""}
+              disabled={!std || saving}
+              onChange={(e) =>
+                chooseStandard(e.target.value as DesignStandard | "")
+              }
+            >
+              <option value="">
+                Firm default
+                {std && !std.project ? ` (${std.name})` : ""}
+              </option>
+              <option value="BS8004">
+                British Standards (BS 5930, BS 1377, BS 8004)
+              </option>
+              <option value="EC7">Eurocode 7</option>
+              <option value="ASTM">US practice (ASTM, USCS)</option>
+            </select>
+          </label>
           <button className="btn primary" onClick={() => window.print()}>
             <Icon name="Printer" size={18} /> Print or save as PDF
           </button>
@@ -493,7 +557,17 @@ export default function FullReportPage() {
                   <li key={t}>{t}</li>
                 ))}
               </ul>
-              <p>The results are summarised in Appendix A.</p>
+              <p>
+                The tests were carried out in accordance with{" "}
+                {r.standard.code === "ASTM"
+                  ? "the relevant ASTM standards"
+                  : "BS 1377"}
+                , and the soils are classified by{" "}
+                {r.standard.classification === "USCS"
+                  ? "the Unified Soil Classification System (ASTM D2487)"
+                  : "the British Soil Classification System (BS 5930)"}{" "}
+                and AASHTO M 145. The results are summarised in Appendix A.
+              </p>
               {hasClass && (
                 <>
                   <p className="caption">
@@ -503,32 +577,32 @@ export default function FullReportPage() {
                     <thead>
                       <tr>
                         <th>Sample</th>
-                        <th>Gravel (%)</th>
+                        <th>Gravel (%) &gt;{std?.gravel} mm</th>
                         <th>Sand (%)</th>
                         <th>Fines (%)</th>
                         <th>Cu</th>
                         <th>Cc</th>
                         <th>LL</th>
                         <th>PI</th>
-                        <th>USCS</th>
+                        <th>{std?.classification}</th>
                         <th>AASHTO</th>
                       </tr>
                     </thead>
                     <tbody>
                       {r.samples
-                        .filter((s) => s.uscs.symbol || s.aashto.symbol)
+                        .filter((s) => s.class.symbol || s.aashto.symbol)
                         .map((s) => (
                           <tr key={s.code}>
                             <td className="mono">{s.code}</td>
-                            <td>{n(s.gravel)}</td>
-                            <td>{n(s.sand)}</td>
+                            <td>{n(fractions(s).gravel)}</td>
+                            <td>{n(fractions(s).sand)}</td>
                             <td>{n(s.fines)}</td>
                             <td>{n(s.cu)}</td>
                             <td>{n(s.cc, 2)}</td>
                             <td>{s.nonPlastic ? "NP" : n(s.ll)}</td>
                             <td>{s.nonPlastic ? "NP" : n(s.pi)}</td>
                             <td className="text">
-                              <b>{s.uscs.symbol}</b> {s.uscs.name}
+                              <b>{s.class.symbol}</b> {s.class.name}
                             </td>
                             <td>{s.aashto.symbol}</td>
                           </tr>
@@ -668,17 +742,27 @@ export default function FullReportPage() {
                 </p>
               )}
               <p className="small muted">
-                Classification: USCS (ASTM D2487) and AASHTO M 145. Bearing
-                capacity: Terzaghi (1943), Nγ after Kumbhojkar (1993). Values
-                not yet confirmed by the engineer are included as read from the
-                lab sheets.
+                {r.standard.classNote} Bearing capacity: Terzaghi (1943), Nγ
+                after Kumbhojkar (1993).
+                {r.standard.note ? ` ${r.standard.note}` : ""} Values not yet
+                confirmed by the engineer are included as read from the lab
+                sheets.
               </p>
+              <h4>References</h4>
+              <ol className="refs small">
+                {r.standard.references.map((ref) => (
+                  <li key={ref}>{ref}</li>
+                ))}
+              </ol>
             </Sheet>
 
             {/* Appendices */}
             <Sheet title={title} org={org} className="wide">
               <h3>Appendix {app("sum")}: Summary of laboratory test results</h3>
-              <LabSummary samples={r.samples} />
+              <LabSummary
+                samples={r.samples}
+                classLabel={r.standard.classification}
+              />
             </Sheet>
 
             {sptHoles.length > 0 && (
@@ -702,7 +786,13 @@ export default function FullReportPage() {
                 </h3>
                 <div className="chart-stack">
                   {gradingHoles.map(([hole, list]) => (
-                    <GradingChart key={hole} samples={list} title={hole} />
+                    <GradingChart
+                      key={hole}
+                      samples={list}
+                      title={hole}
+                      gravel={r.standard.gravel}
+                      fines={r.standard.fines}
+                    />
                   ))}
                 </div>
               </Sheet>
@@ -711,11 +801,16 @@ export default function FullReportPage() {
             {hasLimits && (
               <Sheet title={title} org={org}>
                 <h3>Appendix {app("pl")}: Plasticity chart</h3>
-                <PlasticityChart samples={r.samples} />
+                <PlasticityChart
+                  samples={r.samples}
+                  bs={r.standard.classification !== "USCS"}
+                />
                 <p className="small">
                   A-line: PI = 0.73 (LL − 20). Samples above the A-line are
-                  clays (C), below it silts (M); LL ≥ 50% is high plasticity
-                  (H).
+                  clays (C), below it silts (M).{" "}
+                  {r.standard.classification === "USCS"
+                    ? "LL ≥ 50% is high plasticity (H)."
+                    : "Plasticity by liquid limit (BS 5930): L below 35%, I 35–50%, H 50–70%, V 70–90%, E above 90%."}
                 </p>
               </Sheet>
             )}
