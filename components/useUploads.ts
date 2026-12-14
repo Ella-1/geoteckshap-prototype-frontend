@@ -97,8 +97,20 @@ export function useUploads(projectId: string) {
     return () => clearInterval(t);
   }, [readingKey]);
 
+  // Uploads run in this tab: leaving it stops the files not yet sent.
+  const sending = items.some((i) => i.stage === "waiting" || i.stage === "fingerprint" || i.stage === "upload" || i.stage === "check");
+  useEffect(() => {
+    if (!sending) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [sending]);
+
   const finished = items.length > 0 && items.every((i) => i.stage === "done" || i.stage === "error");
-  return { items, add, remove, start, update, finished, setItems };
+  return { items, add, remove, start, update, finished, sending, setItems };
 }
 
 export function stageText(i: Item) {

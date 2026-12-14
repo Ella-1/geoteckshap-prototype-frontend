@@ -201,7 +201,7 @@ export default function DocumentPage() {
 
         <div className="row no-print" style={{ justifyContent: "space-between" }}>
           <div className="row">
-            {(doc.status === "failed" || doc.status === "read") && (
+            {(doc.status === "failed" || doc.status === "read" || doc.status === "reading") && (
               <button
                 className="btn"
                 onClick={async () => {

@@ -148,7 +148,11 @@ export default function UploadPage() {
               ))}
             <div className="spread">
               <span className="muted small" role="status">
-                {up.finished ? "All files are in." : "You can leave this page; reading carries on and you’ll get a notification."}
+                {up.finished
+                  ? "All files are in."
+                  : up.sending
+                    ? "Keep this page open until every file is uploaded. Files not yet sent stop if you close it."
+                    : "Every file is uploaded. You can leave this page; reading carries on and you’ll get a notification."}
               </span>
               <button className="btn primary" disabled={!up.finished} onClick={() => setStep(2)}>
                 Continue →
