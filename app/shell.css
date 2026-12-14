@@ -1399,3 +1399,36 @@ table.results td.open {
   padding: 6px 10px;
   margin: 8px 0;
 }
+
+/* Site details and logs in the full report */
+.site-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.site-editor {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.site-editor textarea {
+  resize: vertical;
+}
+.site-coords {
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.site-coords .field {
+  width: 160px;
+}
+.paper .site-map svg,
+.paper .hole-log svg {
+  width: 100%;
+  height: auto;
+}
+.paper .hole-log {
+  margin: 0 0 14px;
+  break-inside: avoid;
+}

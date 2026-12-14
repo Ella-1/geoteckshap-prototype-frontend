@@ -13,7 +13,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${STORAGE_ORIGIN}`,
   "font-src 'self'",
-  `connect-src 'self' ${STORAGE_ORIGIN}`,
+  // Map tiles for the site location plan in the report (fetched, then drawn into the page).
+  `connect-src 'self' ${STORAGE_ORIGIN} https://tile.openstreetmap.org`,
   `frame-src ${STORAGE_ORIGIN}`,
   "object-src 'none'",
   "base-uri 'self'",

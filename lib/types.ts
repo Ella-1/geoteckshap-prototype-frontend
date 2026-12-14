@@ -11,7 +11,21 @@ export type Project = {
   version: number;
   status: string;
   updatedAt: string;
-  values: { projectId: string; projectName: string; client: string; siteName: string; region: string; address: string; projectType: string };
+  values: {
+    projectId: string;
+    projectName: string;
+    client: string;
+    siteName: string;
+    region: string;
+    address: string;
+    projectType: string;
+    country?: string;
+    description?: string;
+    topography?: string;
+    geology?: string;
+    latitude?: string;
+    longitude?: string;
+  };
 };
 
 export type QualityIssue = { code: string; message: string };

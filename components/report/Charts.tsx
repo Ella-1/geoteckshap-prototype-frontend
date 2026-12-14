@@ -1365,3 +1365,223 @@ export function VoidRatioChart({ sample }: { sample: ReportSample }) {
     </figure>
   );
 }
+
+/* ------------------------------ Trial pit / borehole logs ------------------------------ */
+
+// The tests run on a sample, short as on a log sheet.
+export function testsOf(s: ReportSample) {
+  const t: string[] = [];
+  if (s.moisture !== null) t.push(`w = ${s.moisture}%`);
+  if (s.curve.length >= 2 || s.fines !== null) t.push("PSD");
+  if (s.ll !== null || s.nonPlastic) t.push("LL/PL");
+  if (s.gs !== null) t.push("Gs");
+  if (s.mdd !== null) t.push("Compaction");
+  if (s.cbr !== null) t.push("CBR");
+  if (s.cohesion !== null || (s.shearPoints?.length ?? 0) > 0)
+    t.push("Shear box");
+  if (s.cv !== null || s.mv !== null || (s.consolTime?.length ?? 0) > 0)
+    t.push("Oedometer");
+  return t;
+}
+
+function wrap(text: string, width: number) {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    if (line && (line + " " + word).length > width) {
+      lines.push(line);
+      line = word;
+    } else line = line ? `${line} ${word}` : word;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+// A log sheet for one hole: depth scale, soil column, description of each layer, the samples
+// taken with the tests run on them, and the water level.
+export function HoleLog({
+  hole,
+  samples,
+}: {
+  hole: ReportHole;
+  samples: ReportSample[];
+}) {
+  const placed = samples.filter((s) => s.depth !== null);
+  const deepest = Math.max(
+    0.5,
+    ...hole.layers.map((l) => l.base),
+    ...placed.map((s) => (s.depth ?? 0) + 0.25),
+    ...(hole.water !== null ? [hole.water] : []),
+  );
+  const maxD = niceMax(deepest, 0.5);
+  const W = 640;
+  const H = Math.min(520, Math.max(280, 70 * maxD + 60));
+  const M = { top: 40, bottom: 14 };
+  const y = (d: number) => M.top + (d / maxD) * (H - M.top - M.bottom);
+  const col = { depth: 8, soil: 64, desc: 116, samp: 418, end: W - 8 };
+  const step = maxD > 6 ? 1 : maxD > 3 ? 0.5 : 0.25;
+  const head = (x: number, label: string) => (
+    <text x={x + 5} y={M.top - 10} fontSize="10" fontWeight="700" fill={INK}>
+      {label}
+    </text>
+  );
+  return (
+    <figure className="chart hole-log">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={`Log of ${hole.code}`}
+      >
+        <text x={col.depth} y={16} fontSize="12" fontWeight="700" fill={INK}>
+          {hole.code}
+        </text>
+        <text x={col.end} y={16} fontSize="10" fill={MUTED} textAnchor="end">
+          {hole.water !== null
+            ? `Water struck at ${hole.water} m`
+            : "Groundwater: not in the files"}
+        </text>
+        <rect
+          x={col.depth}
+          y={M.top - 24}
+          width={col.end - col.depth}
+          height={H - M.top - M.bottom + 24}
+          fill="none"
+          stroke="#888"
+        />
+        {[col.soil, col.desc, col.samp].map((x) => (
+          <line
+            key={x}
+            x1={x}
+            x2={x}
+            y1={M.top - 24}
+            y2={H - M.bottom}
+            stroke="#888"
+          />
+        ))}
+        <line x1={col.depth} x2={col.end} y1={M.top} y2={M.top} stroke="#888" />
+        {head(col.depth, "Depth (m)")}
+        {head(col.soil, "Legend")}
+        {head(col.desc, "Description")}
+        {head(col.samp, "Samples and tests")}
+        {range(0, maxD, step).map((d) => (
+          <g key={d}>
+            <line
+              x1={col.soil - 6}
+              x2={col.soil}
+              y1={y(d)}
+              y2={y(d)}
+              stroke="#888"
+            />
+            <text
+              x={col.soil - 9}
+              y={y(d) + 3}
+              fontSize="9"
+              fill={MUTED}
+              textAnchor="end"
+            >
+              {d.toFixed(2)}
+            </text>
+          </g>
+        ))}
+        {hole.layers.map((l) => {
+          const s = soilOf(l.description);
+          const lines = wrap(l.description, 52);
+          const room = Math.max(1, Math.floor((y(l.base) - y(l.top) - 4) / 11));
+          return (
+            <g key={`${l.top}-${l.base}`}>
+              <rect
+                x={col.soil}
+                y={y(l.top)}
+                width={col.desc - col.soil}
+                height={Math.max(1, y(l.base) - y(l.top))}
+                fill={s.fill}
+                stroke="#666"
+                strokeWidth="0.6"
+              />
+              <line
+                x1={col.desc}
+                x2={col.samp}
+                y1={y(l.base)}
+                y2={y(l.base)}
+                stroke="#bbb"
+              />
+              {lines.slice(0, room).map((t, k) => (
+                <text
+                  key={k}
+                  x={col.desc + 6}
+                  y={y(l.top) + 12 + k * 11}
+                  fontSize="9.5"
+                  fill={INK}
+                >
+                  {k === room - 1 && lines.length > room ? `${t}…` : t}
+                </text>
+              ))}
+            </g>
+          );
+        })}
+        {hole.layers.length === 0 && (
+          <text x={col.desc + 6} y={M.top + 16} fontSize="9.5" fill={MUTED}>
+            {wrap(
+              "The soil was not described in the files. Upload the field log sheet to fill this in.",
+              52,
+            ).map((t, k) => (
+              <tspan key={k} x={col.desc + 6} dy={k ? 11 : 0}>
+                {t}
+              </tspan>
+            ))}
+          </text>
+        )}
+        {placed.map((s) => {
+          const d = s.depth ?? 0;
+          const tests = wrap(testsOf(s).join(", "), 30);
+          return (
+            <g key={s.code}>
+              <rect
+                x={col.samp + 5}
+                y={y(d) - 4}
+                width="8"
+                height="8"
+                fill={INK}
+              />
+              <text x={col.samp + 18} y={y(d) + 3} fontSize="9.5" fill={INK}>
+                {d.toFixed(2)} m{tests.length ? `: ${tests[0]}` : ""}
+              </text>
+              {tests.slice(1, 3).map((t, k) => (
+                <text
+                  key={k}
+                  x={col.samp + 18}
+                  y={y(d) + 14 + k * 11}
+                  fontSize="9.5"
+                  fill={MUTED}
+                >
+                  {t}
+                </text>
+              ))}
+            </g>
+          );
+        })}
+        {hole.water !== null && (
+          <g>
+            <line
+              x1={col.soil}
+              x2={col.desc}
+              y1={y(hole.water)}
+              y2={y(hole.water)}
+              stroke="#257de0"
+              strokeWidth="2"
+            />
+            <text
+              x={(col.soil + col.desc) / 2}
+              y={y(hole.water) - 3}
+              fontSize="10"
+              fill="#257de0"
+              textAnchor="middle"
+            >
+              ▼
+            </text>
+          </g>
+        )}
+      </svg>
+    </figure>
+  );
+}

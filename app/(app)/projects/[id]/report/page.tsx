@@ -8,11 +8,14 @@ import { Icon } from "@/components/Icon";
 import { useSession } from "@/components/Session";
 import { useProject } from "@/components/useProject";
 import { GradingChart } from "@/components/GradingChart";
+import { SiteEditor } from "@/components/report/SiteEditor";
+import { SiteMap } from "@/components/report/SiteMap";
 import {
   BearingChart,
   CompactionChart,
   ConsolidationChart,
   FlowCurveChart,
+  HoleLog,
   PlasticityChart,
   ProfileChart,
   ShearBoxChart,
@@ -25,6 +28,7 @@ import type {
   DesignStandard,
   Foundation,
   LabReport,
+  ReportHole,
   ReportSample,
 } from "@/lib/types";
 
@@ -235,7 +239,7 @@ function LabSummary({
 export default function FullReportPage() {
   const { id } = useParams<{ id: string }>();
   const { session } = useSession();
-  const { project, checklist } = useProject(id);
+  const { project, checklist, reload } = useProject(id);
   const [report, setReport] = useState<LabReport | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -285,10 +289,56 @@ export default function FullReportPage() {
     r?.samples.some((s) => s.ll !== null && !s.nonPlastic) ?? false;
   const hasShear = r?.samples.some((s) => s.cohesion !== null) ?? false;
   const hasLogs = r?.holes.some((h) => h.layers.length > 0) ?? false;
+  const lat = Number(v?.latitude);
+  const lng = Number(v?.longitude);
+  const located =
+    !!v?.latitude?.trim() &&
+    !!v?.longitude?.trim() &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng);
+  const hasSite = located || !!(v?.description || v?.topography || v?.geology);
+  const holeList: ReportHole[] = r
+    ? [
+        ...r.holes,
+        ...[...new Set(r.samples.map((s) => s.hole).filter(Boolean))]
+          .filter((code) => !r.holes.some((h) => h.code === code))
+          .map((code) => ({ code, layers: [], spt: [], water: null })),
+      ]
+    : [];
+  const logHoles = holeList.filter(
+    (h) =>
+      h.layers.length > 0 ||
+      r?.samples.some((s) => s.hole === h.code && s.depth !== null),
+  );
+  // Shallow pits share a sheet two at a time; a deep hole gets a sheet to itself.
+  const logPages: ReportHole[][] = [];
+  let shared = false; // the last sheet has room for one more shallow pit
+  for (const h of logHoles) {
+    const deep =
+      Math.max(
+        0,
+        ...h.layers.map((l) => l.base),
+        ...(r?.samples ?? [])
+          .filter((s) => s.hole === h.code)
+          .map((s) => s.depth ?? 0),
+      ) > 3.5;
+    if (!deep && shared) {
+      logPages[logPages.length - 1].push(h);
+      shared = false;
+    } else {
+      logPages.push([h]);
+      shared = !deep;
+    }
+  }
+  const mgSamples =
+    r?.samples.filter((s) => s.moisture !== null || s.gs !== null) ?? [];
 
   // Numbered like a practice report; sections without data are left out and the numbers close up.
   const sections: { key: string; title: string }[] = [
     { key: "intro", title: "Introduction" },
+    ...(hasSite
+      ? [{ key: "site", title: "Site location, topography and geology" }]
+      : []),
     { key: "field", title: "Geotechnical investigations" },
     { key: "subsoil", title: "Subsoil conditions and groundwater" },
     { key: "lab", title: "Laboratory testing" },
@@ -313,6 +363,16 @@ export default function FullReportPage() {
     ) ?? [];
   const appendices: { key: string; title: string; show: boolean }[] = [
     { key: "sum", title: "Summary of laboratory test results", show: true },
+    {
+      key: "logs",
+      title: "Trial pit and borehole logs",
+      show: logHoles.length > 0,
+    },
+    {
+      key: "mg",
+      title: "Natural moisture content and specific gravity",
+      show: mgSamples.length > 0,
+    },
     {
       key: "spt",
       title: "Standard Penetration Test: N-values against depth",
@@ -454,6 +514,13 @@ export default function FullReportPage() {
           </div>
         )}
         {error && <div className="banner bad">{error}</div>}
+        {project && (
+          <SiteEditor
+            key={project.version}
+            project={project}
+            onSaved={reload}
+          />
+        )}
         {!r && !error && <span className="spinner" />}
 
         {r && nar && (
@@ -537,6 +604,48 @@ export default function FullReportPage() {
                   <li key={s}>{s}</li>
                 ))}
               </ol>
+
+              {hasSite && (
+                <>
+                  <h3>{num("site")} Site location, topography and geology</h3>
+                  {(v?.description || located) && (
+                    <h4>Site location and description</h4>
+                  )}
+                  {v?.description?.split(/\n\s*\n/).map((p) => (
+                    <p key={p}>{p}</p>
+                  ))}
+                  {located && (
+                    <>
+                      <p>
+                        The site is at latitude {lat}°{lat >= 0 ? "N" : "S"},
+                        longitude {Math.abs(lng)}°{lng >= 0 ? "E" : "W"}
+                        {v?.address ? ` (${v.address})` : ""}.
+                      </p>
+                      <SiteMap
+                        lat={lat}
+                        lng={lng}
+                        caption="Figure 1: Site location plan"
+                      />
+                    </>
+                  )}
+                  {v?.topography && (
+                    <>
+                      <h4>Topography and drainage</h4>
+                      {v.topography.split(/\n\s*\n/).map((p) => (
+                        <p key={p}>{p}</p>
+                      ))}
+                    </>
+                  )}
+                  {v?.geology && (
+                    <>
+                      <h4>Geology</h4>
+                      {v.geology.split(/\n\s*\n/).map((p) => (
+                        <p key={p}>{p}</p>
+                      ))}
+                    </>
+                  )}
+                </>
+              )}
 
               <h3>{num("field")} Geotechnical investigations</h3>
               {nar.fieldWork.map((p) => (
@@ -842,6 +951,71 @@ export default function FullReportPage() {
                 classLabel={r.standard.classification}
               />
             </Sheet>
+
+            {logPages.map((list, i) => (
+              <Sheet key={`log${i}`} title={title} org={org}>
+                <h3>
+                  Appendix {app("logs")}: Trial pit and borehole logs
+                  {i > 0 ? " (continued)" : ""}
+                </h3>
+                {list.map((h) => (
+                  <HoleLog
+                    key={h.code}
+                    hole={h}
+                    samples={r.samples.filter((s) => s.hole === h.code)}
+                  />
+                ))}
+                {i === 0 && (
+                  <p className="small">
+                    ■ sample position. w = natural moisture content; PSD =
+                    particle size distribution; LL/PL = Atterberg limits; Gs =
+                    specific gravity.
+                  </p>
+                )}
+              </Sheet>
+            ))}
+
+            {mgSamples.length > 0 && (
+              <Sheet title={title} org={org}>
+                <h3>
+                  Appendix {app("mg")}: Natural moisture content and specific
+                  gravity
+                </h3>
+                <table className="paper-table">
+                  <thead>
+                    <tr>
+                      <th>Location</th>
+                      <th>Sample</th>
+                      <th>Depth (m)</th>
+                      <th>Natural moisture content (%)</th>
+                      <th>Determinations</th>
+                      <th>Specific gravity Gs</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {mgSamples.map((s) => (
+                      <tr key={s.code}>
+                        <td>{s.hole || "–"}</td>
+                        <td>{s.code}</td>
+                        <td>{s.depth ?? "–"}</td>
+                        <td>{s.moisture ?? "–"}</td>
+                        <td>{s.moisture !== null ? s.moistureN || 1 : "–"}</td>
+                        <td>{s.gs ?? "–"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="small">
+                  Moisture content by oven drying at 105–110 °C and specific
+                  gravity by the density bottle method (
+                  {r.standard.code === "ASTM"
+                    ? "ASTM D2216 and D854"
+                    : "BS 1377-2:1990"}
+                  ). Where the lab made more than one determination the mean is
+                  given.
+                </p>
+              </Sheet>
+            )}
 
             {sptHoles.length > 0 && (
               <Sheet title={title} org={org}>
