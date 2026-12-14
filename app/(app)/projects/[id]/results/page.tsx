@@ -235,13 +235,92 @@ export default function ResultsPage() {
                               <td>{n(s.phi)}</td>
                               <td>{n(s.unitWeight, 2)}</td>
                               <td>{n(s.cv, 2)}</td>
-                              <td>{n(s.mv, 3)}</td>
+                              <td>
+                                {n(s.mv, 3)}
+                                {s.mvTo !== null && (
+                                  <span className="muted small">
+                                    {" "}
+                                    ({s.mvFrom !== null ? `${s.mvFrom}–` : "≤ "}
+                                    {s.mvTo} kPa)
+                                  </span>
+                                )}
+                              </td>
                               <td>{n(s.gs, 2)}</td>
                             </tr>
                           ))}
                       </tbody>
                     </table>
                   </div>
+                </section>
+              )}
+
+              {report.foundation && (
+                <section className="stack" style={{ gap: 8 }}>
+                  <h3>Bearing capacity from the laboratory results</h3>
+                  <p className="muted small">
+                    For {report.foundation.footing} founded at each sample depth. {report.foundation.equation}, with c′ and φ′ from the shear box and γ from its bulk density.
+                  </p>
+                  <div style={{ overflowX: "auto" }}>
+                    <table className="results">
+                      <thead>
+                        <tr>
+                          <th>Sample</th>
+                          <th>D (m)</th>
+                          <th>c′ (kPa)</th>
+                          <th>φ′ (°)</th>
+                          <th>γ (kN/m³)</th>
+                          <th>Nc</th>
+                          <th>Nq</th>
+                          <th>Nγ</th>
+                          <th>q_ult (kPa)</th>
+                          <th>q_a (kPa)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {report.foundation.rows.map((r) => (
+                          <tr key={r.sample}>
+                            <th className="mono">{r.sample}</th>
+                            <td>{r.depth}</td>
+                            <td>{r.c}</td>
+                            <td>{r.phi}</td>
+                            <td>
+                              {r.gamma}
+                              {r.gammaAssumed ? "*" : ""}
+                            </td>
+                            <td>{r.nc}</td>
+                            <td>{r.nq}</td>
+                            <td>{r.ng}</td>
+                            <td>{Math.round(r.qult)}</td>
+                            <td>
+                              <b>{Math.round(r.qa)}</b>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <ul className="report-summary">
+                    {report.foundation.averages.map((a) => (
+                      <li key={a.depth}>
+                        Average allowable bearing pressure at {a.depth} m: <b>{Math.round(a.qa)} kPa</b> ({a.holes.join(", ")}).
+                      </li>
+                    ))}
+                    {(report.foundation.settlement ?? []).map((c) => (
+                      <li key={`s-${c.depth}`}>
+                        Settlement at {c.depth} m under {Math.round(c.pressure)} kPa:{" "}
+                        {c.total !== null ? (
+                          <>
+                            <b>{c.total} mm</b> (Σ mv·Δσ·H, mv {c.mv} m²/MN from {c.sources.join(", ")}). {c.note}
+                          </>
+                        ) : (
+                          c.note
+                        )}
+                      </li>
+                    ))}
+                    {(report.foundation.notes ?? []).map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
                 </section>
               )}
 

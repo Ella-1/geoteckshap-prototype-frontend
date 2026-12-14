@@ -119,6 +119,8 @@ export type ReportSample = {
   unitWeight: number | null;
   cv: number | null;
   mv: number | null;
+  mvFrom: number | null;
+  mvTo: number | null;
   gs: number | null;
   nonPlastic: boolean;
   uscs: SoilClass;
@@ -128,4 +130,15 @@ export type ReportSample = {
   unconfirmed: number;
 };
 export type ReportHole = { code: string; layers: { top: number; base: number; description: string }[]; spt: { depth: number | null; n: number }[]; water: number | null };
-export type LabReport = { samples: ReportSample[]; holes: ReportHole[]; summary: string[] };
+export type BearingRow = { hole: string; sample: string; depth: number; c: number; phi: number; gamma: number; gammaAssumed: boolean; nc: number; nq: number; ng: number; qult: number; qa: number };
+export type SettlementCheck = { depth: number; pressure: number; net: number; mv: number; sources: string[]; total: number | null; note: string };
+export type Foundation = {
+  footing: string;
+  equation: string;
+  fos: number;
+  rows: BearingRow[];
+  averages: { depth: number; qa: number; holes: string[] }[];
+  settlement: SettlementCheck[] | null;
+  notes: string[] | null;
+};
+export type LabReport = { samples: ReportSample[]; holes: ReportHole[]; summary: string[]; foundation: Foundation | null };
