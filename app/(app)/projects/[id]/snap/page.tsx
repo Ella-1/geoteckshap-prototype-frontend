@@ -91,7 +91,7 @@ export default function SnapPage() {
                 One page per photo. Each photo is checked straight away; you’ll know in seconds if it needs taking again.
               </p>
             </div>
-            <input ref={camera} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onChange={(e) => (take(e.target.files?.[0]), (e.target.value = ""))} />
+            <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => (take(e.target.files?.[0]), (e.target.value = ""))} />
             <button className="snap-btn" onClick={() => camera.current?.click()}>
               <Icon name="Camera" size={34} />
               Take a photo

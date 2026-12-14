@@ -115,7 +115,7 @@ function SoilSheet({ onClose }: { onClose: () => void }) {
             </button>
           </div>
         )}
-        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
+        <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
         <button className="btn primary block" disabled={busy} onClick={() => input.current?.click()}>
           <Icon name="Camera" size={18} /> {answer ? "Name another" : "Take a photo"}
         </button>

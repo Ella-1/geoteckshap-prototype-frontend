@@ -4,7 +4,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, errorText, uploadDocument, type UploadStage } from "@/lib/api";
 import type { Doc } from "@/lib/types";
 
-export const ACCEPT = ".xlsx,.csv,.ags,.txt,.pdf,.jpg,.jpeg,.png,.webp";
+export const ACCEPT =
+  ".xlsx,.xlsm,.xls,.csv,.tsv,.ags,.txt,.pdf,.docx,.jpg,.jpeg,.png,.webp,.heic,.heif,.tif,.tiff,.bmp,.gif";
+
+/** What to do with a file type we can't read yet. */
+function unsupported(ext: string): string {
+  if (ext === ".doc") return "Old Word files (.doc) can't be read. Save it as .docx or PDF and upload again.";
+  if (ext === ".xlsb") return "Excel binary files (.xlsb) can't be read. Save it as .xlsx and upload again.";
+  if (ext === ".ods" || ext === ".numbers") return "Save this spreadsheet as Excel (.xlsx) or CSV and upload again.";
+  if ([".pages", ".odt", ".rtf"].includes(ext)) return "Save this document as PDF or Word (.docx) and upload again.";
+  if ([".zip", ".rar", ".7z"].includes(ext)) return "Unzip it and upload the files inside.";
+  return "Not a file we can read. Use Excel (.xlsx or .xls), CSV, AGS, PDF, Word (.docx) or a photo.";
+}
 const MAX = 50 * 1024 * 1024;
 
 export type Item = {
@@ -19,7 +30,7 @@ export type Item = {
 /** Checks a file before it leaves the device: type and size. */
 export function precheck(file: File): string | null {
   const ext = file.name.toLowerCase().slice(file.name.lastIndexOf("."));
-  if (!ACCEPT.split(",").includes(ext)) return "Not a file we can read. Use Excel, CSV, AGS, PDF or a photo.";
+  if (!ACCEPT.split(",").includes(ext)) return unsupported(ext);
   if (file.size > MAX) return "Larger than 50 MB.";
   if (file.size === 0) return "The file is empty.";
   return null;

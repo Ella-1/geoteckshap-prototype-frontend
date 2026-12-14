@@ -83,7 +83,7 @@ export default function UploadPage() {
             >
               <Icon name="DocumentUpload" size={40} />
               <b style={{ fontSize: 18 }}>Drag your files here</b>
-              <span className="muted small">PDF, Excel, CSV, AGS 4, JPG, PNG or WebP · up to 50 MB each</span>
+              <span className="muted small">PDF, Excel (.xlsx, .xls), CSV, AGS 4, Word (.docx) or photos · up to 50 MB each</span>
               <button className="btn primary" onClick={() => picker.current?.click()}>
                 Browse your computer
               </button>
