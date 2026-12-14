@@ -152,6 +152,8 @@ export type BearingRow = {
   halfGBNg: number;
   qult: number;
   qa: number;
+  cd?: number; // Eurocode 7 design c'
+  phiD?: number; // Eurocode 7 design φ'
 };
 export type SettleLayer = { from: number; to: number; mv: number; dSigma: number; rho: number };
 export type SettlementCheck = { depth: number; pressure: number; net: number; mv: number; sources: string[]; total: number | null; layers: SettleLayer[] | null; note: string };
@@ -169,6 +171,10 @@ export type Narrative = {
   trialPits: string[];
 };
 export type Foundation = {
+  method: "terzaghi" | "vesic" | "ec7";
+  qaName: string; // "allowable bearing pressure" or "design bearing resistance"
+  qaSymbol: string; // q_a or q_Rd
+  basis: string; // "factor of safety 2.5" or the Eurocode 7 combination
   width: number;
   padWidth: number;
   footing: string;

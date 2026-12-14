@@ -9,12 +9,20 @@ import { Icon } from "@/components/Icon";
 import { api } from "@/lib/api";
 import { STRUCTURES } from "@/lib/types";
 
+const STANDARDS = [
+  { id: "", label: "Firm default", hint: "Whatever your firm set in Settings (British Standards unless changed)." },
+  { id: "BS8004", label: "British Standards", hint: "BS 5930, BS 1377, BS 8004. Usual in Nigeria and West Africa." },
+  { id: "EC7", label: "Eurocode 7", hint: "EN 1997 with partial factors. UK and Europe." },
+  { id: "ASTM", label: "US practice (ASTM)", hint: "USCS, ASTM tests, factor of safety 3." },
+];
+
 const STATES = ["Abuja (FCT)", "Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue", "Borno", "Cross River", "Delta", "Ebonyi", "Edo", "Ekiti", "Enugu", "Gombe", "Imo", "Jigawa", "Kaduna", "Kano", "Katsina", "Kebbi", "Kogi", "Kwara", "Lagos", "Nasarawa", "Niger", "Ogun", "Ondo", "Osun", "Oyo", "Plateau", "Rivers", "Sokoto", "Taraba", "Yobe", "Zamfara"];
 
 export default function NewProject() {
   const router = useRouter();
   const { busy, run, fieldError, formError } = useSubmit();
   const [structure, setStructure] = useState("building");
+  const [standard, setStandard] = useState("");
 
   return (
     <AppShell crumbs={<><Link href="/">Projects</Link> / <span>New project</span></>}>
@@ -51,6 +59,7 @@ export default function NewProject() {
                 },
               });
               await api(`/projects/${saved.project.id}/structure`, { method: "PUT", body: { structureType: structure } });
+              if (standard) await api(`/projects/${saved.project.id}/standard`, { method: "PUT", body: { designStandard: standard } });
               router.replace(`/projects/${saved.project.id}`);
             });
           }}
@@ -65,6 +74,20 @@ export default function NewProject() {
                   <input type="radio" name="structure" value={s.id} checked={s.id === structure} onChange={() => setStructure(s.id)} className="sr-only" />
                   <Icon name={s.icon} size={24} />
                   {s.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend className="small muted" style={{ fontWeight: 500, marginBottom: 10 }}>
+              Which design code should the report follow?
+            </legend>
+            <div className="standards">
+              {STANDARDS.map((o) => (
+                <label key={o.id || "default"} className={o.id === standard ? "standard on" : "standard"}>
+                  <input type="radio" name="standard" value={o.id} checked={o.id === standard} onChange={() => setStandard(o.id)} className="sr-only" />
+                  <b>{o.label}</b>
+                  <span className="small muted">{o.hint}</span>
                 </label>
               ))}
             </div>

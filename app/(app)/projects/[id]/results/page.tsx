@@ -286,7 +286,7 @@ export default function ResultsPage() {
                           <th>Nq</th>
                           <th>Nγ</th>
                           <th>q_ult (kPa)</th>
-                          <th>q_a (kPa)</th>
+                          <th>{report.foundation.qaSymbol ?? "q_a"} (kPa)</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -315,7 +315,7 @@ export default function ResultsPage() {
                   <ul className="report-summary">
                     {report.foundation.averages.map((a) => (
                       <li key={a.depth}>
-                        Average allowable bearing pressure at {a.label} m: <b>{Math.round(a.qa)} kPa</b> ({a.holes.join(", ")}).
+                        Average {report.foundation?.qaName ?? "allowable bearing pressure"} at {a.label} m: <b>{Math.round(a.qa)} kPa</b> ({a.holes.join(", ")}).
                       </li>
                     ))}
                     {(report.foundation.settlement ?? []).map((c) => (

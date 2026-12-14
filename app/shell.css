@@ -404,11 +404,34 @@
   background: var(--violet-tint);
   color: var(--text);
 }
+.standards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.standard {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  cursor: pointer;
+  font-size: 14px;
+}
+.standard.on {
+  border-color: var(--violet);
+  background: var(--violet-tint);
+}
+.standard:has(:focus-visible),
 .structure:has(:focus-visible) {
   outline: 3px solid var(--violet-light);
   outline-offset: 2px;
 }
 @media (max-width: 560px) {
+  .standards {
+    grid-template-columns: 1fr;
+  }
   .structures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1367,4 +1390,12 @@ table.results td.open {
 }
 .paper .refs li {
   margin: 2px 0;
+}
+.paper .equation {
+  font-family: "Cambria Math", "Times New Roman", serif;
+  font-style: italic;
+  background: #f6f6f6;
+  border-left: 3px solid #257de0;
+  padding: 6px 10px;
+  margin: 8px 0;
 }

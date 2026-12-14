@@ -317,9 +317,11 @@ export function SptChart({ hole }: { hole: ReportHole }) {
 export function BearingChart({
   rows,
   averages,
+  label = "Allowable bearing pressure q_a (kN/m²)",
 }: {
   rows: BearingRow[];
   averages: { depth: number; qa: number }[];
+  label?: string;
 }) {
   if (rows.length === 0) return null;
   const holes = [...new Set(rows.map((r) => r.hole))];
@@ -335,7 +337,7 @@ export function BearingChart({
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label="Allowable bearing pressure against depth"
+        aria-label={`${label} against depth`}
       >
         {range(0, maxQ, maxQ > 500 ? 200 : 100).map((q) => (
           <g key={q}>
@@ -384,7 +386,7 @@ export function BearingChart({
           fontSize="10"
           fill={MUTED}
         >
-          Allowable bearing pressure q_a (kN/m²)
+          {label}
         </text>
         {holes.map((h, i) => {
           const pts = rows

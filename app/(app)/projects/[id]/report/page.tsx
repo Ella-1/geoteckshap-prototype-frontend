@@ -19,8 +19,8 @@ import {
 } from "@/components/report/Charts";
 import { api, errorText } from "@/lib/api";
 import type {
-  BearingRow,
   DesignStandard,
+  Foundation,
   LabReport,
   ReportSample,
 } from "@/lib/types";
@@ -59,35 +59,45 @@ function Sheet({
   );
 }
 
-function BearingTable({ rows, fos }: { rows: BearingRow[]; fos: number }) {
+const TERMS: Record<Foundation["method"], [string, string, string]> = {
+  terzaghi: ["γDNq", "cNc", "½γBNγ"],
+  vesic: ["γDNq·sq·dq", "cNc·sc·dc", "½γBNγ·sγ"],
+  ec7: ["q′Nq·sq", "c′d·Nc·sc", "½γ′BNγ·sγ"],
+};
+
+function BearingTable({ f }: { f: Foundation }) {
+  const ec7 = f.method === "ec7";
+  const [tq, tc, tg] = TERMS[f.method] ?? TERMS.terzaghi;
   return (
     <div className="table-wrap">
       <table className="paper-table num">
         <thead>
           <tr>
             <th rowSpan={2}>Location</th>
-            <th colSpan={8}>Basic parameters</th>
-            <th colSpan={5}>Bearing capacity (kN/m²)</th>
+            <th colSpan={ec7 ? 10 : 8}>Basic parameters</th>
+            <th colSpan={ec7 ? 4 : 5}>Bearing capacity (kN/m²)</th>
             <th rowSpan={2}>Sample</th>
           </tr>
           <tr>
             <th>Depth D (m)</th>
             <th>Width B (m)</th>
             <th>γ (kN/m³)</th>
-            <th>c (kN/m²)</th>
-            <th>φ (°)</th>
+            <th>{ec7 ? "c′k" : "c"} (kN/m²)</th>
+            <th>{ec7 ? "φ′k" : "φ"} (°)</th>
+            {ec7 && <th>c′d (kN/m²)</th>}
+            {ec7 && <th>φ′d (°)</th>}
             <th>Nc</th>
             <th>Nq</th>
             <th>Nγ</th>
-            <th>γDNq</th>
-            <th>cNc</th>
-            <th>½γBNγ</th>
-            <th>q_ult</th>
-            <th>q_a (FOS {fos})</th>
+            <th>{tq}</th>
+            <th>{tc}</th>
+            <th>{tg}</th>
+            {!ec7 && <th>q_ult</th>}
+            <th>{ec7 ? "q_Rd" : `q_a (FOS ${f.fos})`}</th>
           </tr>
         </thead>
         <tbody>
-          {groupBy(rows, (r) => r.hole).map(([hole, list]) =>
+          {groupBy(f.rows, (r) => r.hole).map(([hole, list]) =>
             list.map((r, i) => (
               <tr key={r.sample}>
                 {i === 0 && (
@@ -96,20 +106,22 @@ function BearingTable({ rows, fos }: { rows: BearingRow[]; fos: number }) {
                   </th>
                 )}
                 <td>{n(r.depth, 2)}</td>
-                <td>1.2</td>
+                <td>{f.width}</td>
                 <td>
                   {n(r.gamma, 2)}
                   {r.gammaAssumed ? "*" : ""}
                 </td>
                 <td>{n(r.c, 1)}</td>
                 <td>{n(r.phi, 1)}</td>
+                {ec7 && <td>{n(r.cd ?? null, 2)}</td>}
+                {ec7 && <td>{n(r.phiD ?? null, 2)}</td>}
                 <td>{r.nc.toFixed(2)}</td>
                 <td>{r.nq.toFixed(2)}</td>
                 <td>{r.ng.toFixed(2)}</td>
                 <td>{r.gDNq.toFixed(2)}</td>
                 <td>{r.cNc.toFixed(2)}</td>
                 <td>{r.halfGBNg.toFixed(2)}</td>
-                <td>{r.qult.toFixed(2)}</td>
+                {!ec7 && <td>{r.qult.toFixed(2)}</td>}
                 <td>
                   <b>{r.qa.toFixed(2)}</b>
                 </td>
@@ -225,6 +237,7 @@ export default function FullReportPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
   useEffect(() => {
     api<LabReport>(`/projects/${id}/report`)
       .then(setReport)
@@ -376,9 +389,36 @@ export default function FullReportPage() {
               <option value="ASTM">US practice (ASTM, USCS)</option>
             </select>
           </label>
-          <button className="btn primary" onClick={() => window.print()}>
-            <Icon name="Printer" size={18} /> Print or save as PDF
-          </button>
+          <div className="row">
+            <button
+              className="btn"
+              disabled={!report || exporting}
+              onClick={async () => {
+                const paper = document.querySelector<HTMLElement>(".paper");
+                if (!paper) return;
+                setExporting(true);
+                setError(null);
+                try {
+                  const { exportReportDocx } = await import("@/lib/exportDocx");
+                  await exportReportDocx(paper, {
+                    title,
+                    org,
+                    fileName: `${(v?.projectId || v?.projectName || "report").replace(/[^\w.-]+/g, "_")}_geotechnical_report.docx`,
+                  });
+                } catch (e) {
+                  setError(`The Word file could not be made: ${errorText(e)}`);
+                } finally {
+                  setExporting(false);
+                }
+              }}
+            >
+              <Icon name="DocumentText" size={18} />{" "}
+              {exporting ? "Making Word file…" : "Download Word"}
+            </button>
+            <button className="btn primary" onClick={() => window.print()}>
+              <Icon name="Printer" size={18} /> Print or save as PDF
+            </button>
+          </div>
         </div>
         {!ready && checklist && (
           <div className="banner warn no-print">
@@ -617,30 +657,41 @@ export default function FullReportPage() {
               <Sheet title={title} org={org} className="wide">
                 <h3>{num("bearing")} Bearing capacity values</h3>
                 <p>
-                  The allowable bearing pressure depends on the shear strength
-                  of the soil and on the depth and size of the foundation. It is
-                  worked out from the laboratory shear box results at each
-                  sample depth with Terzaghi&apos;s equation, q_ult = c·Nc +
-                  γ·D·Nq + ½·γ·B·Nγ, for a footing width B = {f.width} m, and
-                  divided by a factor of safety of {f.fos}.
+                  The {f.qaName} depends on the shear strength of the soil and
+                  on the depth and size of the foundation. It is worked out from
+                  the laboratory shear box results at each sample depth for a{" "}
+                  {f.footing.replace(/^footing /, "footing ")}:
                 </p>
+                <p className="equation">{f.equation}</p>
+                {(f.notes ?? []).length > 0 && (
+                  <ul className="bullets small">
+                    {(f.notes ?? []).map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                )}
                 <p className="caption">
                   Table {tno("bearing")}: Bearing capacity analysis from
                   laboratory results
                 </p>
-                <BearingTable rows={f.rows} fos={f.fos} />
+                <BearingTable f={f} />
                 {f.rows.some((x) => x.gammaAssumed) && (
                   <p className="small">
                     * Unit weight assumed: not measured for this sample.
                   </p>
                 )}
-                <BearingChart rows={f.rows} averages={f.averages} />
+                <BearingChart
+                  rows={f.rows}
+                  averages={f.averages}
+                  label={`${f.qaName.charAt(0).toUpperCase()}${f.qaName.slice(1)} ${f.qaSymbol} (kN/m²)`}
+                />
                 <p className="caption">
-                  Fig. {hasLogs ? 2 : 1}: Allowable bearing pressure against
+                  Fig. {hasLogs ? 2 : 1}:{" "}
+                  {f.qaName.charAt(0).toUpperCase() + f.qaName.slice(1)} against
                   depth
                 </p>
                 <p>
-                  The average allowable bearing pressure is{" "}
+                  The average {f.qaName} is{" "}
                   {f.averages.map((a, i) => (
                     <span key={a.depth}>
                       {i > 0 && (i === f.averages.length - 1 ? " and " : ", ")}
@@ -742,11 +793,18 @@ export default function FullReportPage() {
                 </p>
               )}
               <p className="small muted">
-                {r.standard.classNote} Bearing capacity: Terzaghi (1943), Nγ
-                after Kumbhojkar (1993).
-                {r.standard.note ? ` ${r.standard.note}` : ""} Values not yet
-                confirmed by the engineer are included as read from the lab
-                sheets.
+                {r.standard.classNote}{" "}
+                {f
+                  ? {
+                      terzaghi:
+                        "Bearing capacity: Terzaghi (1943), Nγ after Kumbhojkar (1993), to BS 8004.",
+                      vesic:
+                        "Bearing capacity: Vesić (1973), shape factors after De Beer and depth factors after Hansen.",
+                      ec7: "Bearing resistance: EN 1997-1 Annex D, Design Approach 1 Combination 2.",
+                    }[f.method]
+                  : ""}{" "}
+                Values not yet confirmed by the engineer are included as read
+                from the lab sheets.
               </p>
               <h4>References</h4>
               <ol className="refs small">
