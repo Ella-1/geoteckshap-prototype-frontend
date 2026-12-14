@@ -81,6 +81,8 @@ export const DOC_TYPES: Record<string, string> = {
   compaction: "Compaction",
   shear_box: "Shear box",
   cbr: "CBR",
+  consolidation: "Consolidation (oedometer)",
+  specific_gravity: "Specific gravity",
   borehole_log: "Borehole log",
   trial_pit_log: "Trial pit log",
   site_plan: "Site plan",
@@ -88,3 +90,42 @@ export const DOC_TYPES: Record<string, string> = {
   not_relevant: "Not soil data",
   unknown: "Not sure yet",
 };
+
+export type SievePoint = { size: number; passing: number };
+export type SoilClass = { symbol: string; name: string; note: string };
+export type ReportSample = {
+  code: string;
+  hole: string;
+  depth: number | null;
+  curve: SievePoint[];
+  gravel: number | null;
+  sand: number | null;
+  fines: number | null;
+  d10: number | null;
+  d30: number | null;
+  d60: number | null;
+  cu: number | null;
+  cc: number | null;
+  ll: number | null;
+  pl: number | null;
+  pi: number | null;
+  moisture: number | null;
+  moistureN: number;
+  mdd: number | null;
+  omc: number | null;
+  cbr: number | null;
+  cohesion: number | null;
+  phi: number | null;
+  unitWeight: number | null;
+  cv: number | null;
+  mv: number | null;
+  gs: number | null;
+  nonPlastic: boolean;
+  uscs: SoilClass;
+  aashto: SoilClass;
+  layer: string;
+  remarks: string[];
+  unconfirmed: number;
+};
+export type ReportHole = { code: string; layers: { top: number; base: number; description: string }[]; spt: { depth: number | null; n: number }[]; water: number | null };
+export type LabReport = { samples: ReportSample[]; holes: ReportHole[]; summary: string[] };
