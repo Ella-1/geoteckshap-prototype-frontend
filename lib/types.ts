@@ -56,7 +56,7 @@ export type Doc = {
   values?: DocValue[];
 };
 
-export type ChecklistItem = { test: string; label: string; why: string; done: boolean; values: number; needsYou: number; samples: string[]; documents: number };
+export type ChecklistItem = { test: string; label: string; why: string; done: boolean; values: number; needsYou: number; samples: string[]; documents: number; notDone?: boolean; notDoneReason?: string };
 export type Checklist = { structureType: string; items: ChecklistItem[]; done: number; total: number; needsYou: number; reading: number; readyToReport: boolean };
 
 export type Notification = { id: string; kind: string; title: string; body: string; link: string; createdAt: string; readAt: string | null };

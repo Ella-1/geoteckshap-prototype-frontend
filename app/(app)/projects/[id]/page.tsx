@@ -14,6 +14,20 @@ export default function ProjectPage() {
   const { id } = useParams<{ id: string }>();
   const { project, checklist, docs, error, reload } = useProject(id);
   const [structureError, setStructureError] = useState<string | null>(null);
+  const [busyTest, setBusyTest] = useState<string | null>(null);
+
+  async function setNotDone(test: string, notDone: boolean) {
+    setBusyTest(test);
+    setStructureError(null);
+    try {
+      await api(`/projects/${id}/checklist/${test}`, { method: "PUT", body: { notDone } });
+      await reload();
+    } catch (err) {
+      setStructureError(errorText(err));
+    } finally {
+      setBusyTest(null);
+    }
+  }
 
   if (error && !project)
     return (
@@ -35,7 +49,7 @@ export default function ProjectPage() {
     );
 
   const pct = checklist.total ? Math.round((checklist.done / checklist.total) * 100) : 0;
-  const missing = checklist.items.filter((i) => !i.done);
+  const missing = checklist.items.filter((i) => !i.done && !i.notDone);
 
   return (
     <AppShell
@@ -102,17 +116,30 @@ export default function ProjectPage() {
             <ul className="checklist">
               {checklist.items.map((it) => (
                 <li key={it.test}>
-                  <span className={it.done ? (it.needsYou ? "tick warn" : "tick ok") : "tick"} aria-hidden="true">
-                    {it.done ? (it.needsYou ? "!" : "✓") : ""}
+                  <span className={it.done ? (it.needsYou ? "tick warn" : "tick ok") : it.notDone ? "tick skip" : "tick"} aria-hidden="true">
+                    {it.done ? (it.needsYou ? "!" : "✓") : it.notDone ? "–" : ""}
                   </span>
-                  <span style={{ minWidth: 0 }}>
+                  <span style={{ minWidth: 0, flex: 1 }}>
                     <b style={{ fontWeight: 500 }}>{it.label}</b>
                     <span className="muted small" style={{ display: "block" }}>
                       {it.done
                         ? `${it.values} values · ${it.samples.slice(0, 6).join(", ")}${it.samples.length > 6 ? "…" : ""}${it.needsYou ? ` · ${it.needsYou} to confirm` : ""}`
-                        : it.why}
+                        : it.notDone
+                          ? "Not done for this job"
+                          : it.why}
                     </span>
                   </span>
+                  {!it.done && (
+                    <button
+                      type="button"
+                      className="btn ghost small"
+                      disabled={busyTest === it.test}
+                      onClick={() => setNotDone(it.test, !it.notDone)}
+                      title={it.notDone ? "Put this test back on the list" : "This test wasn't done for this job"}
+                    >
+                      {it.notDone ? "Undo" : "Not done"}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

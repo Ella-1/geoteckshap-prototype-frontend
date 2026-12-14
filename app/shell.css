@@ -452,6 +452,11 @@
   background: var(--teal-tint);
   color: var(--teal);
 }
+.tick.skip {
+  border: 0;
+  background: var(--line-soft);
+  color: var(--muted);
+}
 .tick.warn {
   border: 0;
   background: var(--orange-tint);
