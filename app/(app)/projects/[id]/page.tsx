@@ -129,7 +129,7 @@ export default function ProjectPage() {
                           : it.why}
                     </span>
                   </span>
-                  {!it.done && (
+                  {!it.done && !it.notDoneReason?.startsWith("Not needed") && (
                     <button
                       type="button"
                       className="btn ghost small"
