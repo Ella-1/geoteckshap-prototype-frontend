@@ -125,6 +125,9 @@ export type ReportSample = {
   mvTo: number | null;
   flowCurve?: { blows: number; w: number }[];
   compactionCurve?: { w: number; dd: number }[];
+  shearPoints?: { sigma: number; tau: number }[];
+  consolTime?: { p: number; t: number; d: number }[];
+  voidRatio?: { p: number; e: number }[];
   gs: number | null;
   nonPlastic: boolean;
   class: SoilClass; // by the report's standard (BS 5930 or USCS)

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
 import { useSession } from "@/components/Session";
@@ -11,11 +11,14 @@ import { GradingChart } from "@/components/GradingChart";
 import {
   BearingChart,
   CompactionChart,
+  ConsolidationChart,
   FlowCurveChart,
   PlasticityChart,
   ProfileChart,
+  ShearBoxChart,
   ShearChart,
   SptChart,
+  VoidRatioChart,
 } from "@/components/report/Charts";
 import { api, errorText } from "@/lib/api";
 import type {
@@ -301,6 +304,13 @@ export default function FullReportPage() {
     r?.samples.filter((s) => (s.flowCurve?.length ?? 0) >= 2) ?? [];
   const compSamples =
     r?.samples.filter((s) => (s.compactionCurve?.length ?? 0) >= 2) ?? [];
+  const shearSamples =
+    r?.samples.filter((s) => (s.shearPoints?.length ?? 0) >= 2) ?? [];
+  const consolSamples =
+    r?.samples.filter(
+      (s) =>
+        (s.consolTime?.length ?? 0) >= 3 || (s.voidRatio?.length ?? 0) >= 2,
+    ) ?? [];
   const appendices: { key: string; title: string; show: boolean }[] = [
     { key: "sum", title: "Summary of laboratory test results", show: true },
     {
@@ -321,6 +331,16 @@ export default function FullReportPage() {
     },
     { key: "comp", title: "Compaction curves", show: compSamples.length > 0 },
     { key: "sh", title: "Shear strength (direct shear box)", show: hasShear },
+    {
+      key: "shb",
+      title: "Shear box test graphs",
+      show: shearSamples.length > 0,
+    },
+    {
+      key: "con",
+      title: "Consolidation test graphs",
+      show: consolSamples.length > 0,
+    },
   ].filter((a) => a.show);
   const app = (key: string) =>
     String.fromCharCode(65 + appendices.findIndex((a) => a.key === key));
@@ -924,6 +944,55 @@ export default function FullReportPage() {
                 </p>
               </Sheet>
             )}
+
+            {pages(shearSamples, 6).map((list, i) => (
+              <Sheet key={`shb${i}`} title={title} org={org}>
+                <h3>
+                  Appendix {app("shb")}: Shear box test graphs
+                  {i > 0 ? " (continued)" : ""}
+                </h3>
+                <div className="chart-pair">
+                  {list.map((s) => (
+                    <ShearBoxChart key={s.code} sample={s} />
+                  ))}
+                </div>
+                {i === 0 && (
+                  <p className="small">
+                    Shear stress at failure against normal stress for each
+                    specimen, with the line of best fit τ = c + σ·tan φ. The
+                    intercept is the cohesion c and the slope gives the angle of
+                    friction φ.
+                  </p>
+                )}
+              </Sheet>
+            ))}
+
+            {pages(consolSamples, 3).map((list, i) => (
+              <Sheet key={`con${i}`} title={title} org={org}>
+                <h3>
+                  Appendix {app("con")}: Consolidation test graphs
+                  {i > 0 ? " (continued)" : ""}
+                </h3>
+                <div className="chart-pair">
+                  {list.map((s) => (
+                    <Fragment key={s.code}>
+                      <ConsolidationChart sample={s} />
+                      <VoidRatioChart sample={s} />
+                    </Fragment>
+                  ))}
+                </div>
+                {i === 0 && (
+                  <p className="small">
+                    Oedometer readings: compression against the square root of
+                    time for each load step (Taylor&apos;s method, from which
+                    t90 and cv are read)
+                    {consolSamples.some((s) => (s.voidRatio?.length ?? 0) >= 2)
+                      ? ", and void ratio against pressure on a log scale."
+                      : "."}
+                  </p>
+                )}
+              </Sheet>
+            ))}
           </div>
         )}
       </main>

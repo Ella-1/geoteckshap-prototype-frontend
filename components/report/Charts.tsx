@@ -1099,3 +1099,269 @@ export function CompactionChart({ sample }: { sample: ReportSample }) {
     </figure>
   );
 }
+
+/* ------------------------------ Shear box and oedometer ------------------------------ */
+
+function tickStep(span: number, target = 6) {
+  const raw = span / target;
+  const p = 10 ** Math.floor(Math.log10(raw || 1));
+  const m = raw / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+
+// Shear box: shear stress at failure against normal stress for each test, with the failure line
+// τ = c + σ·tan φ fitted through them.
+export function ShearBoxChart({ sample }: { sample: ReportSample }) {
+  const pts = sample.shearPoints ?? [];
+  if (pts.length < 2) return null;
+  const W = 320;
+  const H = 230;
+  const M = { top: 26, right: 12, bottom: 34, left: 40 };
+  const fit = lineFit(pts.map((p) => [p.sigma, p.tau]));
+  const c = round1(fit.a);
+  const phi = round1((Math.atan(fit.b) * 180) / Math.PI);
+  const sx = tickStep(Math.max(...pts.map((p) => p.sigma)) * 1.15);
+  const maxS =
+    Math.ceil((Math.max(...pts.map((p) => p.sigma)) * 1.15) / sx) * sx;
+  const sy = tickStep(Math.max(fit.a + fit.b * maxS, ...pts.map((p) => p.tau)));
+  const maxT =
+    Math.ceil(Math.max(fit.a + fit.b * maxS, ...pts.map((p) => p.tau)) / sy) *
+    sy;
+  const x = (v: number) => M.left + (v / maxS) * (W - M.left - M.right);
+  const y = (v: number) => H - M.bottom - (v / maxT) * (H - M.top - M.bottom);
+  const lab =
+    sample.cohesion !== null && sample.phi !== null
+      ? { c: sample.cohesion, phi: sample.phi }
+      : null;
+  const differs =
+    lab !== null && (Math.abs(lab.c - c) > 3 || Math.abs(lab.phi - phi) > 2);
+  return (
+    <figure className="chart chart-small">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={`Shear box test, ${sample.code}`}
+      >
+        <text x={M.left} y={14} fontSize="11" fontWeight="700" fill={INK}>
+          {sample.code}
+        </text>
+        <text
+          x={W - M.right}
+          y={14}
+          fontSize="10"
+          fill={MUTED}
+          textAnchor="end"
+        >
+          c = {c} kN/m², φ = {phi}°
+        </text>
+        <Frame
+          W={W}
+          H={H}
+          M={M}
+          xs={range(0, maxS, sx)}
+          ys={range(0, maxT, sy)}
+          x={x}
+          y={y}
+          xLabel="Normal stress σ (kN/m²)"
+          yLabel="Shear stress τ (kN/m²)"
+        />
+        <line
+          x1={x(0)}
+          y1={y(Math.max(0, fit.a))}
+          x2={x(maxS)}
+          y2={y(fit.a + fit.b * maxS)}
+          stroke={SERIES[0]}
+          strokeWidth="1.6"
+        />
+        {pts.map((p, i) => (
+          <circle
+            key={i}
+            cx={x(p.sigma)}
+            cy={y(p.tau)}
+            r="3.5"
+            fill="#fff"
+            stroke={INK}
+            strokeWidth="1.4"
+          >
+            <title>{`σ = ${p.sigma} kN/m²: τ = ${p.tau} kN/m²`}</title>
+          </circle>
+        ))}
+      </svg>
+      {lab && (
+        <figcaption className={differs ? "chart-note warn" : "chart-note"}>
+          Line of best fit through the tests. The lab sheet gives c = {lab.c}{" "}
+          kN/m², φ = {lab.phi}°
+          {differs
+            ? ", which does not match the plotted tests. Check it with the lab."
+            : "."}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+// Oedometer: compression against root time under each load step (Taylor's method).
+export function ConsolidationChart({ sample }: { sample: ReportSample }) {
+  const pts = sample.consolTime ?? [];
+  if (pts.length < 3) return null;
+  const steps = [...new Set(pts.map((p) => p.p))].slice(0, 8);
+  const W = 320;
+  const H = 230;
+  const M = { top: 26, right: 12, bottom: 34, left: 40 };
+  const rt = Math.sqrt(Math.max(...pts.map((p) => p.t)));
+  const sx = tickStep(rt);
+  const maxX = Math.ceil(rt / sx) * sx || 1;
+  const maxD = Math.max(...pts.map((p) => p.d));
+  // Most of the compression often happens in the first seconds (bedding in). When it does, the
+  // zero readings are left off so the shape of the curve after them can be read.
+  const later = pts.filter((p) => p.t > 0);
+  const minLater = later.length ? Math.min(...later.map((p) => p.d)) : 0;
+  const zoom = later.length >= 3 && minLater > 0.5 * maxD;
+  const shown = zoom ? later : pts;
+  const sy = tickStep(maxD - (zoom ? minLater : 0));
+  const loY = zoom ? Math.floor(minLater / sy) * sy : 0;
+  const maxY = Math.ceil(maxD / sy) * sy || 1;
+  const x = (v: number) => M.left + (v / maxX) * (W - M.left - M.right);
+  // Compression grows downwards, as on a dial gauge plot.
+  const y = (v: number) =>
+    M.top + ((v - loY) / (maxY - loY || 1)) * (H - M.top - M.bottom);
+  const dec = (String(sy).split(".")[1] ?? "").length;
+  return (
+    <figure className="chart chart-small">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={`Consolidation, ${sample.code}`}
+      >
+        <text x={M.left} y={14} fontSize="11" fontWeight="700" fill={INK}>
+          {sample.code}
+        </text>
+        <text
+          x={W - M.right}
+          y={14}
+          fontSize="10"
+          fill={MUTED}
+          textAnchor="end"
+        >
+          {sample.cv !== null
+            ? `cv = ${Number(sample.cv.toPrecision(3))} m²/yr`
+            : ""}
+        </text>
+        <Frame
+          W={W}
+          H={H}
+          M={M}
+          xs={range(0, maxX, sx)}
+          ys={range(loY, maxY, sy).map((v) => Number(v.toFixed(dec)))}
+          x={x}
+          y={y}
+          xLabel="√time (√minutes)"
+          yLabel="Compression (mm)"
+        />
+        {steps.map((p, i) => {
+          const s = shown.filter((q) => q.p === p);
+          const color = SERIES[i % SERIES.length];
+          return (
+            <g key={p}>
+              <polyline
+                points={s
+                  .map((q) => `${x(Math.sqrt(q.t))},${y(q.d)}`)
+                  .join(" ")}
+                fill="none"
+                stroke={color}
+                strokeWidth="1.5"
+              />
+              {s.map((q, k) => (
+                <circle
+                  key={k}
+                  cx={x(Math.sqrt(q.t))}
+                  cy={y(q.d)}
+                  r="2.4"
+                  fill={color}
+                >
+                  <title>{`${p} kN/m², ${q.t} min: ${q.d} mm`}</title>
+                </circle>
+              ))}
+            </g>
+          );
+        })}
+      </svg>
+      <figcaption className="chart-note">
+        {steps.length === 1
+          ? `One load step, ${steps[0]} kN/m².`
+          : `Load steps: ${steps.join(", ")} kN/m².`}
+        {sample.mv !== null
+          ? ` mv = ${Number(sample.mv.toPrecision(3))} m²/MN.`
+          : ""}
+        {zoom
+          ? ` The specimen had compressed ${Number(minLater.toFixed(2))} mm by the first reading, so the plot starts there.`
+          : ""}
+      </figcaption>
+    </figure>
+  );
+}
+
+// Oedometer: void ratio at the end of each load step against pressure (log scale).
+export function VoidRatioChart({ sample }: { sample: ReportSample }) {
+  const pts = (sample.voidRatio ?? []).filter((p) => p.p > 0);
+  if (pts.length < 2) return null;
+  const W = 320;
+  const H = 230;
+  const M = { top: 26, right: 12, bottom: 34, left: 40 };
+  const lg = Math.log10;
+  const lo = Math.floor(lg(Math.min(...pts.map((p) => p.p))));
+  const hi = Math.max(lo + 1, Math.ceil(lg(Math.max(...pts.map((p) => p.p)))));
+  const es = pts.map((p) => p.e);
+  const sy = tickStep(Math.max(...es) - Math.min(...es) || 0.1, 5);
+  const eLo = Math.floor(Math.min(...es) / sy) * sy;
+  const eHi = Math.ceil(Math.max(...es) / sy) * sy || eLo + sy;
+  const x = (v: number) =>
+    M.left + ((lg(v) - lo) / (hi - lo)) * (W - M.left - M.right);
+  const y = (v: number) =>
+    H - M.bottom - ((v - eLo) / (eHi - eLo || 1)) * (H - M.top - M.bottom);
+  const xs: number[] = [];
+  for (let k = lo; k <= hi; k++) xs.push(10 ** k);
+  return (
+    <figure className="chart chart-small">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={`Void ratio against pressure, ${sample.code}`}
+      >
+        <text x={M.left} y={14} fontSize="11" fontWeight="700" fill={INK}>
+          {sample.code}
+        </text>
+        <Frame
+          W={W}
+          H={H}
+          M={M}
+          xs={xs}
+          ys={range(eLo, eHi, sy).map((v) => Number(v.toFixed(2)))}
+          x={x}
+          y={y}
+          xLabel="Pressure p (kN/m², log scale)"
+          yLabel="Void ratio e"
+        />
+        <polyline
+          points={pts.map((p) => `${x(p.p)},${y(p.e)}`).join(" ")}
+          fill="none"
+          stroke={SERIES[0]}
+          strokeWidth="1.6"
+        />
+        {pts.map((p, i) => (
+          <circle
+            key={i}
+            cx={x(p.p)}
+            cy={y(p.e)}
+            r="3.2"
+            fill="#fff"
+            stroke={INK}
+            strokeWidth="1.4"
+          >
+            <title>{`${p.p} kN/m²: e = ${p.e}`}</title>
+          </circle>
+        ))}
+      </svg>
+    </figure>
+  );
+}
