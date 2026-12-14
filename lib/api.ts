@@ -87,13 +87,22 @@ export async function uploadDocument(projectId: string, file: File, onStage?: (s
     { body: { name: file.name, size: file.size, sha256 } },
   );
   onStage?.("upload");
-  let put: Response;
+  // Straight to storage when it allows this site; otherwise through the API (same bytes, same checks).
+  let direct = false;
   try {
-    put = await fetch(ticket.uploadUrl, { method: ticket.method, headers: ticket.headers, body: file });
+    const put = await fetch(ticket.uploadUrl, { method: ticket.method, headers: ticket.headers, body: file });
+    direct = put.ok;
   } catch {
-    throw new ApiError(0, "The upload was cut off. Check your connection and try again.", "offline");
+    direct = false;
   }
-  if (!put.ok) throw new ApiError(put.status, "Storage refused the upload. Try again.");
+  if (!direct) {
+    try {
+      await api(`/documents/${ticket.document.id}/content`, { method: "PUT", raw: new Blob([file], { type: "application/octet-stream" }) });
+    } catch (e) {
+      if (e instanceof ApiError && e.status !== 0) throw e;
+      throw new ApiError(0, "The upload was cut off. Check your connection and try again.", "offline");
+    }
+  }
   onStage?.("check");
   return api<import("./types").Doc>(`/documents/${ticket.document.id}/complete`, { method: "POST" });
 }
