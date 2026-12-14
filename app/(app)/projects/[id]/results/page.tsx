@@ -205,14 +205,16 @@ export default function ResultsPage() {
                 </section>
               )}
 
-              {report.samples.some((s) => s.cohesion !== null || s.mv !== null || s.cv !== null || s.gs !== null) && (
+              {report.samples.some((s) => s.cohesion !== null || s.mv !== null || s.cv !== null || s.gs !== null || s.mdd !== null) && (
                 <section className="stack" style={{ gap: 8 }}>
-                  <h3>Strength and compressibility</h3>
+                  <h3>Compaction, strength and compressibility</h3>
                   <div style={{ overflowX: "auto" }}>
                     <table className="results">
                       <thead>
                         <tr>
                           <th>Sample</th>
+                          <th>MDD (Mg/m³)</th>
+                          <th>OMC (%)</th>
                           <th>c′ (kPa)</th>
                           <th>φ′ (°)</th>
                           <th>γ (kN/m³)</th>
@@ -223,10 +225,12 @@ export default function ResultsPage() {
                       </thead>
                       <tbody>
                         {report.samples
-                          .filter((s) => s.cohesion !== null || s.mv !== null || s.cv !== null || s.gs !== null)
+                          .filter((s) => s.cohesion !== null || s.mv !== null || s.cv !== null || s.gs !== null || s.mdd !== null)
                           .map((s) => (
                             <tr key={s.code}>
                               <th className="mono">{s.code}</th>
+                              <td>{n(s.mdd, 3)}</td>
+                              <td>{n(s.omc)}</td>
                               <td>{n(s.cohesion)}</td>
                               <td>{n(s.phi)}</td>
                               <td>{n(s.unitWeight, 2)}</td>
