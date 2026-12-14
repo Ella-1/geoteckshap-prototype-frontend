@@ -3,7 +3,16 @@
 import type { BearingRow, ReportHole, ReportSample } from "@/lib/types";
 
 // Charts for the printed report. Drawn for white paper: the series use the palette's light steps.
-export const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+export const SERIES = [
+  "#257de0",
+  "#f47230",
+  "#00b894",
+  "#f2a600",
+  "#ee7fac",
+  "#008a17",
+  "#6a4ce2",
+  "#ec4647",
+];
 const INK = "#222";
 const MUTED = "#666";
 const GRID = "#e3e3e3";
@@ -14,7 +23,8 @@ function niceMax(v: number, step: number) {
 
 function range(from: number, to: number, step: number) {
   const out: number[] = [];
-  for (let v = from; v <= to + 1e-9; v += step) out.push(Math.round(v * 1000) / 1000);
+  for (let v = from; v <= to + 1e-9; v += step)
+    out.push(Math.round(v * 1000) / 1000);
   return out;
 }
 
@@ -39,7 +49,11 @@ const SOILS: { match: RegExp; fill: string; name: string }[] = [
   { match: /clay/i, fill: "#b98a62", name: "Clay" },
   { match: /silt/i, fill: "#d8c9a8", name: "Silt" },
   { match: /sand/i, fill: "#f0d98c", name: "Sand" },
-  { match: /weather|rock/i, fill: "#9a9aa6", name: "Weathered material / rock" },
+  {
+    match: /weather|rock/i,
+    fill: "#9a9aa6",
+    name: "Weathered material / rock",
+  },
   { match: /top ?soil|organic/i, fill: "#7a5a3a", name: "Topsoil" },
 ];
 
@@ -50,7 +64,9 @@ function soilOf(desc: string) {
   let best: (typeof SOILS)[number] | null = null;
   let at = -1;
   for (const s of SOILS) {
-    const m = desc.toLowerCase().lastIndexOf(s.name.toLowerCase().split(" ")[0].slice(0, 4));
+    const m = desc
+      .toLowerCase()
+      .lastIndexOf(s.name.toLowerCase().split(" ")[0].slice(0, 4));
     if (m > at) {
       at = m;
       best = s;
@@ -62,27 +78,57 @@ function soilOf(desc: string) {
 export function ProfileChart({ holes }: { holes: ReportHole[] }) {
   const list = holes.filter((h) => h.layers.length > 0);
   if (list.length === 0) return null;
-  const maxD = niceMax(Math.max(...list.flatMap((h) => h.layers.map((l) => l.base))), 0.5);
+  const maxD = niceMax(
+    Math.max(...list.flatMap((h) => h.layers.map((l) => l.base))),
+    0.5,
+  );
   const colW = 150;
   const M = { top: 34, left: 44, bottom: 12, right: 12 };
   const H = 340;
   const W = M.left + list.length * colW + M.right;
   const y = (d: number) => M.top + (d / maxD) * (H - M.top - M.bottom);
   const used = new Map<string, string>();
-  list.forEach((h) => h.layers.forEach((l) => used.set(soilOf(l.description).name, soilOf(l.description).fill)));
+  list.forEach((h) =>
+    h.layers.forEach((l) =>
+      used.set(soilOf(l.description).name, soilOf(l.description).fill),
+    ),
+  );
   const step = maxD > 6 ? 1 : 0.5;
   return (
     <figure className="chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Borehole and trial pit profiles">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label="Borehole and trial pit profiles"
+      >
         {range(0, maxD, step).map((d) => (
           <g key={d}>
-            <line x1={M.left} x2={W - M.right} y1={y(d)} y2={y(d)} stroke={GRID} />
-            <text x={M.left - 6} y={y(d) + 4} textAnchor="end" fontSize="11" fill={MUTED}>
+            <line
+              x1={M.left}
+              x2={W - M.right}
+              y1={y(d)}
+              y2={y(d)}
+              stroke={GRID}
+            />
+            <text
+              x={M.left - 6}
+              y={y(d) + 4}
+              textAnchor="end"
+              fontSize="11"
+              fill={MUTED}
+            >
               {d.toFixed(1)}
             </text>
           </g>
         ))}
-        <text x={12} y={(M.top + H) / 2} fontSize="11" fill={MUTED} transform={`rotate(-90 12 ${(M.top + H) / 2})`} textAnchor="middle">
+        <text
+          x={12}
+          y={(M.top + H) / 2}
+          fontSize="11"
+          fill={MUTED}
+          transform={`rotate(-90 12 ${(M.top + H) / 2})`}
+          textAnchor="middle"
+        >
           Depth (m)
         </text>
         {list.map((h, i) => {
@@ -90,17 +136,37 @@ export function ProfileChart({ holes }: { holes: ReportHole[] }) {
           const w = 46;
           return (
             <g key={h.code}>
-              <text x={x0 + w / 2} y={20} textAnchor="middle" fontSize="12" fontWeight="700" fill={INK}>
+              <text
+                x={x0 + w / 2}
+                y={20}
+                textAnchor="middle"
+                fontSize="12"
+                fontWeight="700"
+                fill={INK}
+              >
                 {h.code}
               </text>
               {h.layers.map((l) => {
                 const s = soilOf(l.description);
                 return (
                   <g key={`${l.top}-${l.base}`}>
-                    <rect x={x0} y={y(l.top)} width={w} height={Math.max(1, y(l.base) - y(l.top))} fill={s.fill} stroke="#555" strokeWidth="0.75">
+                    <rect
+                      x={x0}
+                      y={y(l.top)}
+                      width={w}
+                      height={Math.max(1, y(l.base) - y(l.top))}
+                      fill={s.fill}
+                      stroke="#555"
+                      strokeWidth="0.75"
+                    >
                       <title>{`${h.code} ${l.top}–${l.base} m: ${l.description}`}</title>
                     </rect>
-                    <foreignObject x={x0 + w + 4} y={y(l.top) + 1} width={colW - w - 22} height={Math.max(14, y(l.base) - y(l.top))}>
+                    <foreignObject
+                      x={x0 + w + 4}
+                      y={y(l.top) + 1}
+                      width={colW - w - 22}
+                      height={Math.max(14, y(l.base) - y(l.top))}
+                    >
                       <div className="profile-label">{l.description}</div>
                     </foreignObject>
                   </g>
@@ -108,8 +174,21 @@ export function ProfileChart({ holes }: { holes: ReportHole[] }) {
               })}
               {h.water !== null && (
                 <g>
-                  <line x1={x0 - 8} x2={x0 + w + 8} y1={y(h.water)} y2={y(h.water)} stroke="#257de0" strokeWidth="2" />
-                  <text x={x0 - 10} y={y(h.water) - 3} fontSize="10" fill="#257de0" textAnchor="end">
+                  <line
+                    x1={x0 - 8}
+                    x2={x0 + w + 8}
+                    y1={y(h.water)}
+                    y2={y(h.water)}
+                    stroke="#257de0"
+                    strokeWidth="2"
+                  />
+                  <text
+                    x={x0 - 10}
+                    y={y(h.water) - 3}
+                    fontSize="10"
+                    fill="#257de0"
+                    textAnchor="end"
+                  >
                     ▼ {h.water} m
                   </text>
                 </g>
@@ -126,7 +205,10 @@ export function ProfileChart({ holes }: { holes: ReportHole[] }) {
 /* ------------------------------ SPT N against depth ------------------------------ */
 
 export function SptChart({ hole }: { hole: ReportHole }) {
-  const pts = hole.spt.filter((p) => p.depth !== null) as { depth: number; n: number }[];
+  const pts = hole.spt.filter((p) => p.depth !== null) as {
+    depth: number;
+    n: number;
+  }[];
   if (pts.length === 0) return null;
   const W = 260;
   const H = 300;
@@ -141,35 +223,88 @@ export function SptChart({ hole }: { hole: ReportHole }) {
       <figcaption>
         <b>{hole.code}</b>: SPT N against depth
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`SPT N against depth, ${hole.code}`}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={`SPT N against depth, ${hole.code}`}
+      >
         {range(0, maxN, maxN > 60 ? 20 : 10).map((n) => (
           <g key={n}>
-            <line x1={x(n)} x2={x(n)} y1={M.top} y2={H - M.bottom} stroke={GRID} />
-            <text x={x(n)} y={M.top - 8} textAnchor="middle" fontSize="10" fill={MUTED}>
+            <line
+              x1={x(n)}
+              x2={x(n)}
+              y1={M.top}
+              y2={H - M.bottom}
+              stroke={GRID}
+            />
+            <text
+              x={x(n)}
+              y={M.top - 8}
+              textAnchor="middle"
+              fontSize="10"
+              fill={MUTED}
+            >
               {n}
             </text>
           </g>
         ))}
         {range(0, maxD, maxD > 6 ? 2 : 1).map((d) => (
           <g key={d}>
-            <line x1={M.left} x2={W - M.right} y1={y(d)} y2={y(d)} stroke={GRID} />
-            <text x={M.left - 6} y={y(d) + 4} textAnchor="end" fontSize="10" fill={MUTED}>
+            <line
+              x1={M.left}
+              x2={W - M.right}
+              y1={y(d)}
+              y2={y(d)}
+              stroke={GRID}
+            />
+            <text
+              x={M.left - 6}
+              y={y(d) + 4}
+              textAnchor="end"
+              fontSize="10"
+              fill={MUTED}
+            >
               {d}
             </text>
           </g>
         ))}
-        <polyline points={sorted.map((p) => `${x(Math.min(p.n, maxN))},${y(p.depth)}`).join(" ")} fill="none" stroke={SERIES[0]} strokeWidth="2" />
+        <polyline
+          points={sorted
+            .map((p) => `${x(Math.min(p.n, maxN))},${y(p.depth)}`)
+            .join(" ")}
+          fill="none"
+          stroke={SERIES[0]}
+          strokeWidth="2"
+        />
         {sorted.map((p) => (
           <g key={p.depth}>
-            <circle cx={x(Math.min(p.n, maxN))} cy={y(p.depth)} r="3.5" fill={SERIES[0]} stroke="#fff" strokeWidth="1.5">
+            <circle
+              cx={x(Math.min(p.n, maxN))}
+              cy={y(p.depth)}
+              r="3.5"
+              fill={SERIES[0]}
+              stroke="#fff"
+              strokeWidth="1.5"
+            >
               <title>{`${p.depth} m: N = ${p.n}`}</title>
             </circle>
-            <text x={x(Math.min(p.n, maxN)) + 6} y={y(p.depth) + 4} fontSize="10" fill={INK}>
+            <text
+              x={x(Math.min(p.n, maxN)) + 6}
+              y={y(p.depth) + 4}
+              fontSize="10"
+              fill={INK}
+            >
               {p.n}
             </text>
           </g>
         ))}
-        <text x={(M.left + W) / 2} y={12} textAnchor="middle" fontSize="10" fill={MUTED}>
+        <text
+          x={(M.left + W) / 2}
+          y={12}
+          textAnchor="middle"
+          fontSize="10"
+          fill={MUTED}
+        >
           N (blows / 300 mm)
         </text>
       </svg>
@@ -179,7 +314,13 @@ export function SptChart({ hole }: { hole: ReportHole }) {
 
 /* --------------------------- Bearing pressure with depth --------------------------- */
 
-export function BearingChart({ rows, averages }: { rows: BearingRow[]; averages: { depth: number; qa: number }[] }) {
+export function BearingChart({
+  rows,
+  averages,
+}: {
+  rows: BearingRow[];
+  averages: { depth: number; qa: number }[];
+}) {
   if (rows.length === 0) return null;
   const holes = [...new Set(rows.map((r) => r.hole))];
   const W = 520;
@@ -191,34 +332,85 @@ export function BearingChart({ rows, averages }: { rows: BearingRow[]; averages:
   const y = (d: number) => M.top + (d / maxD) * (H - M.top - M.bottom);
   return (
     <figure className="chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Allowable bearing pressure against depth">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label="Allowable bearing pressure against depth"
+      >
         {range(0, maxQ, maxQ > 500 ? 200 : 100).map((q) => (
           <g key={q}>
-            <line x1={x(q)} x2={x(q)} y1={M.top} y2={H - M.bottom} stroke={GRID} />
-            <text x={x(q)} y={M.top - 8} textAnchor="middle" fontSize="10" fill={MUTED}>
+            <line
+              x1={x(q)}
+              x2={x(q)}
+              y1={M.top}
+              y2={H - M.bottom}
+              stroke={GRID}
+            />
+            <text
+              x={x(q)}
+              y={M.top - 8}
+              textAnchor="middle"
+              fontSize="10"
+              fill={MUTED}
+            >
               {q}
             </text>
           </g>
         ))}
         {range(0, maxD, maxD > 6 ? 2 : maxD > 3 ? 1 : 0.5).map((d) => (
           <g key={d}>
-            <line x1={M.left} x2={W - M.right} y1={y(d)} y2={y(d)} stroke={GRID} />
-            <text x={M.left - 6} y={y(d) + 4} textAnchor="end" fontSize="10" fill={MUTED}>
+            <line
+              x1={M.left}
+              x2={W - M.right}
+              y1={y(d)}
+              y2={y(d)}
+              stroke={GRID}
+            />
+            <text
+              x={M.left - 6}
+              y={y(d) + 4}
+              textAnchor="end"
+              fontSize="10"
+              fill={MUTED}
+            >
               {d}
             </text>
           </g>
         ))}
-        <text x={(M.left + W) / 2} y={12} textAnchor="middle" fontSize="10" fill={MUTED}>
+        <text
+          x={(M.left + W) / 2}
+          y={12}
+          textAnchor="middle"
+          fontSize="10"
+          fill={MUTED}
+        >
           Allowable bearing pressure q_a (kN/m²)
         </text>
         {holes.map((h, i) => {
-          const pts = rows.filter((r) => r.hole === h).sort((a, b) => a.depth - b.depth);
+          const pts = rows
+            .filter((r) => r.hole === h)
+            .sort((a, b) => a.depth - b.depth);
           const c = SERIES[i % SERIES.length];
           return (
             <g key={h}>
-              {pts.length > 1 && <polyline points={pts.map((p) => `${x(p.qa)},${y(p.depth)}`).join(" ")} fill="none" stroke={c} strokeWidth="2" />}
+              {pts.length > 1 && (
+                <polyline
+                  points={pts.map((p) => `${x(p.qa)},${y(p.depth)}`).join(" ")}
+                  fill="none"
+                  stroke={c}
+                  strokeWidth="2"
+                />
+              )}
               {pts.map((p) => (
-                <circle key={p.sample} cx={x(p.qa)} cy={y(p.depth)} r="4" fill={c} stroke="#fff" strokeWidth="1.5">
+                <circle
+                  key={p.sample}
+                  cx={x(p.qa)}
+                  cy={y(p.depth)}
+                  r="4"
+                  fill={c}
+                  stroke="#fff"
+                  strokeWidth="1.5"
+                >
                   <title>{`${p.sample}: ${Math.round(p.qa)} kN/m²`}</title>
                 </circle>
               ))}
@@ -226,15 +418,36 @@ export function BearingChart({ rows, averages }: { rows: BearingRow[]; averages:
           );
         })}
         {averages.length > 1 && (
-          <polyline points={averages.map((a) => `${x(a.qa)},${y(a.depth)}`).join(" ")} fill="none" stroke={INK} strokeWidth="1.5" strokeDasharray="5 4" />
+          <polyline
+            points={averages.map((a) => `${x(a.qa)},${y(a.depth)}`).join(" ")}
+            fill="none"
+            stroke={INK}
+            strokeWidth="1.5"
+            strokeDasharray="5 4"
+          />
         )}
         {averages.map((a) => (
-          <rect key={a.depth} x={x(a.qa) - 4} y={y(a.depth) - 4} width="8" height="8" fill={INK}>
+          <rect
+            key={a.depth}
+            x={x(a.qa) - 4}
+            y={y(a.depth) - 4}
+            width="8"
+            height="8"
+            fill={INK}
+          >
             <title>{`Average at ${a.depth} m: ${Math.round(a.qa)} kN/m²`}</title>
           </rect>
         ))}
       </svg>
-      <Legend items={[...holes.map((h, i) => ({ label: h, color: SERIES[i % SERIES.length] })), { label: "Average", color: INK }]} />
+      <Legend
+        items={[
+          ...holes.map((h, i) => ({
+            label: h,
+            color: SERIES[i % SERIES.length],
+          })),
+          { label: "Average", color: INK },
+        ]}
+      />
     </figure>
   );
 }
@@ -242,7 +455,9 @@ export function BearingChart({ rows, averages }: { rows: BearingRow[]; averages:
 /* --------------------------------- Plasticity chart --------------------------------- */
 
 export function PlasticityChart({ samples }: { samples: ReportSample[] }) {
-  const pts = samples.filter((s) => s.ll !== null && s.pi !== null && !s.nonPlastic) as (ReportSample & { ll: number; pi: number })[];
+  const pts = samples.filter(
+    (s) => s.ll !== null && s.pi !== null && !s.nonPlastic,
+  ) as (ReportSample & { ll: number; pi: number })[];
   if (pts.length === 0) return null;
   const W = 520;
   const H = 340;
@@ -260,7 +475,14 @@ export function PlasticityChart({ samples }: { samples: ReportSample[] }) {
     [Math.min(maxL, maxP / 0.9 + 8), Math.min(maxP, 0.9 * (maxL - 8))],
   ];
   const label = (t: string, l: number, p: number) => (
-    <text x={x(l)} y={y(p)} fontSize="12" fontWeight="700" fill="#999" textAnchor="middle">
+    <text
+      x={x(l)}
+      y={y(p)}
+      fontSize="12"
+      fontWeight="700"
+      fill="#999"
+      textAnchor="middle"
+    >
       {t}
     </text>
   );
@@ -269,24 +491,71 @@ export function PlasticityChart({ samples }: { samples: ReportSample[] }) {
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Plasticity chart">
         {range(0, maxL, 10).map((l) => (
           <g key={l}>
-            <line x1={x(l)} x2={x(l)} y1={M.top} y2={H - M.bottom} stroke={GRID} />
-            <text x={x(l)} y={H - M.bottom + 14} textAnchor="middle" fontSize="10" fill={MUTED}>
+            <line
+              x1={x(l)}
+              x2={x(l)}
+              y1={M.top}
+              y2={H - M.bottom}
+              stroke={GRID}
+            />
+            <text
+              x={x(l)}
+              y={H - M.bottom + 14}
+              textAnchor="middle"
+              fontSize="10"
+              fill={MUTED}
+            >
               {l}
             </text>
           </g>
         ))}
         {range(0, maxP, 10).map((p) => (
           <g key={p}>
-            <line x1={M.left} x2={W - M.right} y1={y(p)} y2={y(p)} stroke={GRID} />
-            <text x={M.left - 6} y={y(p) + 4} textAnchor="end" fontSize="10" fill={MUTED}>
+            <line
+              x1={M.left}
+              x2={W - M.right}
+              y1={y(p)}
+              y2={y(p)}
+              stroke={GRID}
+            />
+            <text
+              x={M.left - 6}
+              y={y(p) + 4}
+              textAnchor="end"
+              fontSize="10"
+              fill={MUTED}
+            >
               {p}
             </text>
           </g>
         ))}
-        <line x1={x(50)} x2={x(50)} y1={M.top} y2={H - M.bottom} stroke="#999" strokeDasharray="4 3" />
-        <polyline points={aLine.map(([l, p]) => `${x(l)},${y(p)}`).join(" ")} fill="none" stroke="#444" strokeWidth="1.5" />
-        <polyline points={uLine.map(([l, p]) => `${x(l)},${y(p)}`).join(" ")} fill="none" stroke="#999" strokeDasharray="6 4" />
-        <text x={x(maxL) - 4} y={y(0.73 * (maxL - 20)) + 14} fontSize="10" fill="#444" textAnchor="end">
+        <line
+          x1={x(50)}
+          x2={x(50)}
+          y1={M.top}
+          y2={H - M.bottom}
+          stroke="#999"
+          strokeDasharray="4 3"
+        />
+        <polyline
+          points={aLine.map(([l, p]) => `${x(l)},${y(p)}`).join(" ")}
+          fill="none"
+          stroke="#444"
+          strokeWidth="1.5"
+        />
+        <polyline
+          points={uLine.map(([l, p]) => `${x(l)},${y(p)}`).join(" ")}
+          fill="none"
+          stroke="#999"
+          strokeDasharray="6 4"
+        />
+        <text
+          x={x(maxL) - 4}
+          y={y(0.73 * (maxL - 20)) + 14}
+          fontSize="10"
+          fill="#444"
+          textAnchor="end"
+        >
           A-line
         </text>
         {label("CL", 38, 22)}
@@ -294,18 +563,46 @@ export function PlasticityChart({ samples }: { samples: ReportSample[] }) {
         {label("ML", 40, 5)}
         {label("MH", 75, 20)}
         {pts.map((p, i) => (
-          <circle key={p.code} cx={x(p.ll)} cy={y(p.pi)} r="4.5" fill={SERIES[i % SERIES.length]} stroke="#fff" strokeWidth="1.5">
+          <circle
+            key={p.code}
+            cx={x(p.ll)}
+            cy={y(p.pi)}
+            r="4.5"
+            fill={SERIES[i % SERIES.length]}
+            stroke="#fff"
+            strokeWidth="1.5"
+          >
             <title>{`${p.code}: LL ${p.ll}%, PI ${p.pi}%`}</title>
           </circle>
         ))}
-        <text x={(M.left + W) / 2} y={H - 6} textAnchor="middle" fontSize="11" fill={MUTED}>
+        <text
+          x={(M.left + W) / 2}
+          y={H - 6}
+          textAnchor="middle"
+          fontSize="11"
+          fill={MUTED}
+        >
           Liquid limit LL (%)
         </text>
-        <text x={12} y={(M.top + H - M.bottom) / 2} fontSize="11" fill={MUTED} transform={`rotate(-90 12 ${(M.top + H - M.bottom) / 2})`} textAnchor="middle">
+        <text
+          x={12}
+          y={(M.top + H - M.bottom) / 2}
+          fontSize="11"
+          fill={MUTED}
+          transform={`rotate(-90 12 ${(M.top + H - M.bottom) / 2})`}
+          textAnchor="middle"
+        >
           Plasticity index PI (%)
         </text>
       </svg>
-      {pts.length <= 8 && <Legend items={pts.map((p, i) => ({ label: p.code, color: SERIES[i % SERIES.length] }))} />}
+      {pts.length <= 8 && (
+        <Legend
+          items={pts.map((p, i) => ({
+            label: p.code,
+            color: SERIES[i % SERIES.length],
+          }))}
+        />
+      )}
     </figure>
   );
 }
@@ -313,48 +610,464 @@ export function PlasticityChart({ samples }: { samples: ReportSample[] }) {
 /* ------------------------------ Shear strength lines ------------------------------ */
 
 export function ShearChart({ samples }: { samples: ReportSample[] }) {
-  const list = (samples.filter((s) => s.cohesion !== null && s.phi !== null) as (ReportSample & { cohesion: number; phi: number })[]).slice(0, 8);
+  const list = (
+    samples.filter(
+      (s) => s.cohesion !== null && s.phi !== null,
+    ) as (ReportSample & { cohesion: number; phi: number })[]
+  ).slice(0, 8);
   if (list.length === 0) return null;
   const W = 520;
   const H = 300;
   const M = { top: 14, right: 16, bottom: 40, left: 44 };
   const maxS = 100;
-  const tau = (s: (typeof list)[number], sigma: number) => s.cohesion + sigma * Math.tan((s.phi * Math.PI) / 180);
+  const tau = (s: (typeof list)[number], sigma: number) =>
+    s.cohesion + sigma * Math.tan((s.phi * Math.PI) / 180);
   const maxT = niceMax(Math.max(...list.map((s) => tau(s, maxS))), 20);
   const x = (v: number) => M.left + (v / maxS) * (W - M.left - M.right);
   const y = (v: number) => H - M.bottom - (v / maxT) * (H - M.top - M.bottom);
   return (
     <figure className="chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Shear strength against normal stress">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label="Shear strength against normal stress"
+      >
         {range(0, maxS, 10).map((v) => (
           <g key={v}>
-            <line x1={x(v)} x2={x(v)} y1={M.top} y2={H - M.bottom} stroke={GRID} />
-            <text x={x(v)} y={H - M.bottom + 14} textAnchor="middle" fontSize="10" fill={MUTED}>
+            <line
+              x1={x(v)}
+              x2={x(v)}
+              y1={M.top}
+              y2={H - M.bottom}
+              stroke={GRID}
+            />
+            <text
+              x={x(v)}
+              y={H - M.bottom + 14}
+              textAnchor="middle"
+              fontSize="10"
+              fill={MUTED}
+            >
               {v}
             </text>
           </g>
         ))}
         {range(0, maxT, maxT > 100 ? 20 : 10).map((v) => (
           <g key={v}>
-            <line x1={M.left} x2={W - M.right} y1={y(v)} y2={y(v)} stroke={GRID} />
-            <text x={M.left - 6} y={y(v) + 4} textAnchor="end" fontSize="10" fill={MUTED}>
+            <line
+              x1={M.left}
+              x2={W - M.right}
+              y1={y(v)}
+              y2={y(v)}
+              stroke={GRID}
+            />
+            <text
+              x={M.left - 6}
+              y={y(v) + 4}
+              textAnchor="end"
+              fontSize="10"
+              fill={MUTED}
+            >
               {v}
             </text>
           </g>
         ))}
         {list.map((s, i) => (
-          <line key={s.code} x1={x(0)} y1={y(s.cohesion)} x2={x(maxS)} y2={y(tau(s, maxS))} stroke={SERIES[i % SERIES.length]} strokeWidth="2">
+          <line
+            key={s.code}
+            x1={x(0)}
+            y1={y(s.cohesion)}
+            x2={x(maxS)}
+            y2={y(tau(s, maxS))}
+            stroke={SERIES[i % SERIES.length]}
+            strokeWidth="2"
+          >
             <title>{`${s.code}: c = ${s.cohesion} kN/m², φ = ${s.phi}°`}</title>
           </line>
         ))}
-        <text x={(M.left + W) / 2} y={H - 6} textAnchor="middle" fontSize="11" fill={MUTED}>
+        <text
+          x={(M.left + W) / 2}
+          y={H - 6}
+          textAnchor="middle"
+          fontSize="11"
+          fill={MUTED}
+        >
           Normal stress σ (kN/m²)
         </text>
-        <text x={12} y={(M.top + H - M.bottom) / 2} fontSize="11" fill={MUTED} transform={`rotate(-90 12 ${(M.top + H - M.bottom) / 2})`} textAnchor="middle">
+        <text
+          x={12}
+          y={(M.top + H - M.bottom) / 2}
+          fontSize="11"
+          fill={MUTED}
+          transform={`rotate(-90 12 ${(M.top + H - M.bottom) / 2})`}
+          textAnchor="middle"
+        >
           Shear stress τ (kN/m²)
         </text>
       </svg>
-      <Legend items={list.map((s, i) => ({ label: `${s.code}: c = ${s.cohesion}, φ = ${s.phi}°`, color: SERIES[i % SERIES.length] }))} />
+      <Legend
+        items={list.map((s, i) => ({
+          label: `${s.code}: c = ${s.cohesion}, φ = ${s.phi}°`,
+          color: SERIES[i % SERIES.length],
+        }))}
+      />
+    </figure>
+  );
+}
+
+/* ------------------------- Atterberg flow curves and compaction ------------------------- */
+
+// Least squares fit of y = a + b·x.
+function lineFit(pts: [number, number][]) {
+  const n = pts.length;
+  const mx = pts.reduce((s, p) => s + p[0], 0) / n;
+  const my = pts.reduce((s, p) => s + p[1], 0) / n;
+  const sxx = pts.reduce((s, p) => s + (p[0] - mx) ** 2, 0);
+  const b =
+    sxx === 0
+      ? 0
+      : pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / sxx;
+  return { a: my - b * mx, b };
+}
+
+// A smooth line through the points (Catmull-Rom as cubic Béziers), as a lab draws a compaction curve.
+function smoothPath(p: [number, number][]) {
+  if (p.length < 3) return `M${p.map((q) => q.join(",")).join(" L")}`;
+  let d = `M${p[0][0]},${p[0][1]}`;
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[Math.max(0, i - 1)];
+    const b = p[i];
+    const c = p[i + 1];
+    const e = p[Math.min(p.length - 1, i + 2)];
+    d += ` C${b[0] + (c[0] - a[0]) / 6},${b[1] + (c[1] - a[1]) / 6} ${c[0] - (e[0] - b[0]) / 6},${c[1] - (e[1] - b[1]) / 6} ${c[0]},${c[1]}`;
+  }
+  return d;
+}
+
+function Frame({
+  W,
+  H,
+  M,
+  xs,
+  ys,
+  x,
+  y,
+  xLabel,
+  yLabel,
+  fmtX = String,
+}: {
+  W: number;
+  H: number;
+  M: { top: number; right: number; bottom: number; left: number };
+  xs: number[];
+  ys: number[];
+  x: (v: number) => number;
+  y: (v: number) => number;
+  xLabel: string;
+  yLabel: string;
+  fmtX?: (v: number) => string;
+}) {
+  return (
+    <>
+      {xs.map((v) => (
+        <g key={`x${v}`}>
+          <line
+            x1={x(v)}
+            x2={x(v)}
+            y1={M.top}
+            y2={H - M.bottom}
+            stroke={GRID}
+          />
+          <text
+            x={x(v)}
+            y={H - M.bottom + 13}
+            textAnchor="middle"
+            fontSize="9"
+            fill={MUTED}
+          >
+            {fmtX(v)}
+          </text>
+        </g>
+      ))}
+      {ys.map((v) => (
+        <g key={`y${v}`}>
+          <line
+            x1={M.left}
+            x2={W - M.right}
+            y1={y(v)}
+            y2={y(v)}
+            stroke={GRID}
+          />
+          <text
+            x={M.left - 5}
+            y={y(v) + 3}
+            textAnchor="end"
+            fontSize="9"
+            fill={MUTED}
+          >
+            {v}
+          </text>
+        </g>
+      ))}
+      <rect
+        x={M.left}
+        y={M.top}
+        width={W - M.left - M.right}
+        height={H - M.top - M.bottom}
+        fill="none"
+        stroke="#bbb"
+      />
+      <text
+        x={(M.left + W - M.right) / 2}
+        y={H - 5}
+        textAnchor="middle"
+        fontSize="10"
+        fill={MUTED}
+      >
+        {xLabel}
+      </text>
+      <text
+        x={11}
+        y={(M.top + H - M.bottom) / 2}
+        fontSize="10"
+        fill={MUTED}
+        transform={`rotate(-90 11 ${(M.top + H - M.bottom) / 2})`}
+        textAnchor="middle"
+      >
+        {yLabel}
+      </text>
+    </>
+  );
+}
+
+function round1(v: number) {
+  return Math.round(v * 10) / 10;
+}
+
+// Flow curve: water content against the number of blows (log scale), with the best-fit line and
+// the liquid limit read at 25 blows.
+export function FlowCurveChart({ sample }: { sample: ReportSample }) {
+  const pts = (sample.flowCurve ?? []).filter((p) => p.blows > 0);
+  if (pts.length < 2) return null;
+  const W = 320;
+  const H = 230;
+  const M = { top: 26, right: 12, bottom: 34, left: 40 };
+  const lg = Math.log10;
+  const fit = lineFit(pts.map((p) => [lg(p.blows), p.w]));
+  const at25 = fit.a + fit.b * lg(25);
+  const ws = [
+    ...pts.map((p) => p.w),
+    at25,
+    ...(sample.ll !== null ? [sample.ll] : []),
+  ];
+  const step = Math.max(...ws) - Math.min(...ws) > 25 ? 10 : 5;
+  const lo = Math.floor((Math.min(...ws) - 2) / step) * step;
+  const hi = Math.ceil((Math.max(...ws) + 2) / step) * step;
+  const x = (n: number) => M.left + ((lg(n) - 1) / 1) * (W - M.left - M.right);
+  const y = (w: number) =>
+    H - M.bottom - ((w - lo) / (hi - lo)) * (H - M.top - M.bottom);
+  const ll = sample.ll ?? round1(at25);
+  const plBad =
+    sample.pl !== null && sample.ll !== null && sample.pl >= sample.ll;
+  return (
+    <figure className="chart chart-small">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={`Flow curve, ${sample.code}`}
+      >
+        <text x={M.left} y={14} fontSize="11" fontWeight="700" fill={INK}>
+          {sample.code}
+        </text>
+        <text
+          x={W - M.right}
+          y={14}
+          fontSize="10"
+          fill={MUTED}
+          textAnchor="end"
+        >
+          LL = {ll}%{sample.pl !== null && !plBad ? `, PL = ${sample.pl}%` : ""}
+        </text>
+        <Frame
+          W={W}
+          H={H}
+          M={M}
+          xs={[10, 15, 20, 25, 30, 40, 50, 60, 80, 100]}
+          ys={range(lo, hi, step)}
+          x={x}
+          y={y}
+          xLabel="Number of blows N (log scale)"
+          yLabel="Water content w (%)"
+        />
+        <line
+          x1={x(10)}
+          x2={x(100)}
+          y1={y(fit.a + fit.b)}
+          y2={y(fit.a + fit.b * 2)}
+          stroke={SERIES[0]}
+          strokeWidth="1.6"
+        />
+        <polyline
+          points={`${x(25)},${H - M.bottom} ${x(25)},${y(ll)} ${M.left},${y(ll)}`}
+          fill="none"
+          stroke={SERIES[1]}
+          strokeDasharray="4 3"
+        />
+        {pts.map((p, i) => (
+          <circle
+            key={i}
+            cx={x(Math.min(100, Math.max(10, p.blows)))}
+            cy={y(p.w)}
+            r="3.5"
+            fill="#fff"
+            stroke={INK}
+            strokeWidth="1.4"
+          >
+            <title>{`${p.blows} blows: w = ${p.w}%`}</title>
+          </circle>
+        ))}
+      </svg>
+      {fit.b >= 0 && (
+        <figcaption className="chart-note warn">
+          Water content should fall as the blows rise. These trials do not, so
+          check them with the lab.
+        </figcaption>
+      )}
+      {plBad && (
+        <figcaption className="chart-note warn">
+          The plastic limit ({sample.pl}%) is not below the liquid limit. Check
+          it with the lab.
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+// Compaction curve: dry density against water content, a smooth line through the points, the
+// maximum dry density at the optimum moisture content, and the zero air voids line when Gs is known.
+export function CompactionChart({ sample }: { sample: ReportSample }) {
+  const pts = sample.compactionCurve ?? [];
+  if (pts.length < 2) return null;
+  const W = 320;
+  const H = 230;
+  const M = { top: 26, right: 12, bottom: 34, left: 44 };
+  const wMin =
+    Math.floor(Math.min(...pts.map((p) => p.w), sample.omc ?? 99) / 2) * 2 - 2;
+  const wMax =
+    Math.ceil(Math.max(...pts.map((p) => p.w), sample.omc ?? 0) / 2) * 2 + 2;
+  const dds = [
+    ...pts.map((p) => p.dd),
+    ...(sample.mdd !== null ? [sample.mdd] : []),
+  ];
+  const lo = Math.floor((Math.min(...dds) - 0.03) * 20) / 20;
+  const hi = Math.ceil((Math.max(...dds) + 0.05) * 20) / 20;
+  const x = (w: number) =>
+    M.left +
+    ((w - Math.max(0, wMin)) / (wMax - Math.max(0, wMin))) *
+      (W - M.left - M.right);
+  const y = (d: number) =>
+    H - M.bottom - ((d - lo) / (hi - lo)) * (H - M.top - M.bottom);
+  // One peak: dry density rises, then falls (a flat step is fine).
+  const turns = pts
+    .slice(1, -1)
+    .filter((p, i) => (p.dd - pts[i].dd) * (pts[i + 2].dd - p.dd) < 0).length;
+  const onePeak = turns <= 1 && !(turns === 1 && pts[1].dd < pts[0].dd);
+  // Zero air voids: ρd = Gs·ρw / (1 + w·Gs), with ρw = 1 Mg/m³.
+  const zav: string[] = [];
+  if (sample.gs) {
+    for (let i = 0; i <= 40; i++) {
+      const w = Math.max(0, wMin) + ((wMax - Math.max(0, wMin)) * i) / 40;
+      const d = sample.gs / (1 + (w / 100) * sample.gs);
+      if (d >= lo && d <= hi) zav.push(`${x(w)},${y(d)}`);
+    }
+  }
+  const peak =
+    sample.mdd !== null && sample.omc !== null
+      ? { w: sample.omc, d: sample.mdd }
+      : null;
+  const xs = range(Math.max(0, wMin), wMax, wMax - wMin > 16 ? 4 : 2);
+  const ys = range(lo, hi, hi - lo > 0.4 ? 0.1 : 0.05).map(
+    (v) => Math.round(v * 100) / 100,
+  );
+  return (
+    <figure className="chart chart-small">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={`Compaction curve, ${sample.code}`}
+      >
+        <text x={M.left} y={14} fontSize="11" fontWeight="700" fill={INK}>
+          {sample.code}
+        </text>
+        {peak && (
+          <text
+            x={W - M.right}
+            y={14}
+            fontSize="10"
+            fill={MUTED}
+            textAnchor="end"
+          >
+            MDD = {peak.d} Mg/m³, OMC = {peak.w}%
+          </text>
+        )}
+        <Frame
+          W={W}
+          H={H}
+          M={M}
+          xs={xs}
+          ys={ys}
+          x={x}
+          y={y}
+          xLabel="Moisture content w (%)"
+          yLabel="Dry density (Mg/m³)"
+        />
+        {zav.length > 1 && (
+          <polyline
+            points={zav.join(" ")}
+            fill="none"
+            stroke="#999"
+            strokeDasharray="5 3"
+          />
+        )}
+        <path
+          d={smoothPath(pts.map((p) => [x(p.w), y(p.dd)]))}
+          fill="none"
+          stroke={SERIES[0]}
+          strokeWidth="1.6"
+        />
+        {peak && (
+          <polyline
+            points={`${x(peak.w)},${H - M.bottom} ${x(peak.w)},${y(peak.d)} ${M.left},${y(peak.d)}`}
+            fill="none"
+            stroke={SERIES[1]}
+            strokeDasharray="4 3"
+          />
+        )}
+        {pts.map((p, i) => (
+          <circle
+            key={i}
+            cx={x(p.w)}
+            cy={y(p.dd)}
+            r="3.5"
+            fill="#fff"
+            stroke={INK}
+            strokeWidth="1.4"
+          >
+            <title>{`w = ${p.w}%: ρd = ${p.dd} Mg/m³`}</title>
+          </circle>
+        ))}
+      </svg>
+      {!onePeak && (
+        <figcaption className="chart-note warn">
+          The points do not rise to a single peak. Check the readings with the
+          lab.
+        </figcaption>
+      )}
+      {zav.length > 1 && (
+        <figcaption className="chart-note">
+          Dashed grey: zero air voids line (Gs = {sample.gs}).
+        </figcaption>
+      )}
     </figure>
   );
 }

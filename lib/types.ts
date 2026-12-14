@@ -123,6 +123,8 @@ export type ReportSample = {
   mv: number | null;
   mvFrom: number | null;
   mvTo: number | null;
+  flowCurve?: { blows: number; w: number }[];
+  compactionCurve?: { w: number; dd: number }[];
   gs: number | null;
   nonPlastic: boolean;
   uscs: SoilClass;

@@ -8,7 +8,15 @@ import { Icon } from "@/components/Icon";
 import { useSession } from "@/components/Session";
 import { useProject } from "@/components/useProject";
 import { GradingChart } from "@/components/GradingChart";
-import { BearingChart, PlasticityChart, ProfileChart, ShearChart, SptChart } from "@/components/report/Charts";
+import {
+  BearingChart,
+  CompactionChart,
+  FlowCurveChart,
+  PlasticityChart,
+  ProfileChart,
+  ShearChart,
+  SptChart,
+} from "@/components/report/Charts";
 import { api, errorText } from "@/lib/api";
 import type { BearingRow, LabReport, ReportSample } from "@/lib/types";
 
@@ -20,12 +28,23 @@ function n(v: number | null | undefined, digits = 1) {
 
 function groupBy<T>(list: T[], key: (t: T) => string) {
   const out = new Map<string, T[]>();
-  for (const item of list) out.set(key(item), [...(out.get(key(item)) ?? []), item]);
+  for (const item of list)
+    out.set(key(item), [...(out.get(key(item)) ?? []), item]);
   return [...out.entries()];
 }
 
 /** One printed page: running header and footer like a bound report. */
-function Sheet({ title, org, children, className }: { title: string; org: string; children: ReactNode; className?: string }) {
+function Sheet({
+  title,
+  org,
+  children,
+  className,
+}: {
+  title: string;
+  org: string;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <section className={`sheet ${className ?? ""}`}>
       <header className="sheet-head">{title}</header>
@@ -101,10 +120,21 @@ function BearingTable({ rows, fos }: { rows: BearingRow[]; fos: number }) {
 
 function LabSummary({ samples }: { samples: ReportSample[] }) {
   const rows = samples.filter(
-    (s) => s.gs !== null || s.ll !== null || s.nonPlastic || s.fines !== null || s.cv !== null || s.mv !== null || s.unitWeight !== null || s.cohesion !== null || s.moisture !== null || s.mdd !== null,
+    (s) =>
+      s.gs !== null ||
+      s.ll !== null ||
+      s.nonPlastic ||
+      s.fines !== null ||
+      s.cv !== null ||
+      s.mv !== null ||
+      s.unitWeight !== null ||
+      s.cohesion !== null ||
+      s.moisture !== null ||
+      s.mdd !== null,
   );
   if (rows.length === 0) return <p>No laboratory results yet.</p>;
-  const np = (s: ReportSample, v: number | null, d = 1) => (s.nonPlastic ? "NP" : n(v, d));
+  const np = (s: ReportSample, v: number | null, d = 1) =>
+    s.nonPlastic ? "NP" : n(v, d);
   return (
     <div className="table-wrap">
       <table className="paper-table num tight">
@@ -184,7 +214,9 @@ export default function FullReportPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api<LabReport>(`/projects/${id}/report`).then(setReport).catch((e) => setError(errorText(e)));
+    api<LabReport>(`/projects/${id}/report`)
+      .then(setReport)
+      .catch((e) => setError(errorText(e)));
   }, [id]);
 
   const ready = checklist?.readyToReport ?? false;
@@ -192,13 +224,22 @@ export default function FullReportPage() {
   const v = project?.values;
   const where = [v?.siteName, v?.region].filter(Boolean).join(", ");
   const title = `Geotechnical investigation for ${v?.projectName ?? "the project"}${where ? `, ${where}` : ""}`;
-  const month = new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" }).toUpperCase();
+  const month = new Date()
+    .toLocaleDateString("en-GB", { month: "long", year: "numeric" })
+    .toUpperCase();
   const r = report;
   const f = r?.foundation ?? null;
   const nar = r?.narrative;
-  const sptHoles = r?.holes.filter((h) => h.spt.some((p) => p.depth !== null)) ?? [];
-  const gradingHoles = r ? groupBy(r.samples.filter((s) => s.curve.length >= 2), (s) => s.hole || "Other") : [];
-  const hasLimits = r?.samples.some((s) => s.ll !== null && !s.nonPlastic) ?? false;
+  const sptHoles =
+    r?.holes.filter((h) => h.spt.some((p) => p.depth !== null)) ?? [];
+  const gradingHoles = r
+    ? groupBy(
+        r.samples.filter((s) => s.curve.length >= 2),
+        (s) => s.hole || "Other",
+      )
+    : [];
+  const hasLimits =
+    r?.samples.some((s) => s.ll !== null && !s.nonPlastic) ?? false;
   const hasShear = r?.samples.some((s) => s.cohesion !== null) ?? false;
   const hasLogs = r?.holes.some((h) => h.layers.length > 0) ?? false;
 
@@ -209,19 +250,42 @@ export default function FullReportPage() {
     { key: "subsoil", title: "Subsoil conditions and groundwater" },
     { key: "lab", title: "Laboratory testing" },
     ...(f ? [{ key: "bearing", title: "Bearing capacity values" }] : []),
-    ...(f?.settlement?.length ? [{ key: "settle", title: "Settlement analysis" }] : []),
+    ...(f?.settlement?.length
+      ? [{ key: "settle", title: "Settlement analysis" }]
+      : []),
     { key: "disc", title: "Foundation discussion and recommendations" },
   ];
-  const num = (key: string) => `${sections.findIndex((s) => s.key === key) + 1}.0`;
+  const num = (key: string) =>
+    `${sections.findIndex((s) => s.key === key) + 1}.0`;
+  const flowSamples =
+    r?.samples.filter((s) => (s.flowCurve?.length ?? 0) >= 2) ?? [];
+  const compSamples =
+    r?.samples.filter((s) => (s.compactionCurve?.length ?? 0) >= 2) ?? [];
   const appendices: { key: string; title: string; show: boolean }[] = [
     { key: "sum", title: "Summary of laboratory test results", show: true },
-    { key: "spt", title: "Standard Penetration Test: N-values against depth", show: sptHoles.length > 0 },
-    { key: "psd", title: "Particle size distribution curves", show: gradingHoles.length > 0 },
+    {
+      key: "spt",
+      title: "Standard Penetration Test: N-values against depth",
+      show: sptHoles.length > 0,
+    },
+    {
+      key: "psd",
+      title: "Particle size distribution curves",
+      show: gradingHoles.length > 0,
+    },
     { key: "pl", title: "Plasticity chart", show: hasLimits },
+    {
+      key: "flow",
+      title: "Liquid limit flow curves",
+      show: flowSamples.length > 0,
+    },
+    { key: "comp", title: "Compaction curves", show: compSamples.length > 0 },
     { key: "sh", title: "Shear strength (direct shear box)", show: hasShear },
   ].filter((a) => a.show);
-  const app = (key: string) => String.fromCharCode(65 + appendices.findIndex((a) => a.key === key));
-  const hasClass = r?.samples.some((s) => s.uscs.symbol || s.aashto.symbol) ?? false;
+  const app = (key: string) =>
+    String.fromCharCode(65 + appendices.findIndex((a) => a.key === key));
+  const hasClass =
+    r?.samples.some((s) => s.uscs.symbol || s.aashto.symbol) ?? false;
   const tables = [
     ...((nar?.stratigraphy.length ?? 0) > 0 ? ["strata"] : []),
     ...((nar?.groundwater.length ?? 0) > 0 ? ["water"] : []),
@@ -234,7 +298,9 @@ export default function FullReportPage() {
     <AppShell
       crumbs={
         <>
-          <Link href={`/projects/${id}`}>{v?.projectName ?? "Project"}</Link> / <Link href={`/projects/${id}/results`}>Results</Link> / <span>Full report</span>
+          <Link href={`/projects/${id}`}>{v?.projectName ?? "Project"}</Link> /{" "}
+          <Link href={`/projects/${id}/results`}>Results</Link> /{" "}
+          <span>Full report</span>
         </>
       }
     >
@@ -242,7 +308,9 @@ export default function FullReportPage() {
         <div className="page-head no-print">
           <div>
             <span className="muted small">Full report</span>
-            <h1 style={{ marginTop: 4 }}>{ready ? "Site investigation report" : "Report draft"}</h1>
+            <h1 style={{ marginTop: 4 }}>
+              {ready ? "Site investigation report" : "Report draft"}
+            </h1>
           </div>
           <button className="btn primary" onClick={() => window.print()}>
             <Icon name="Printer" size={18} /> Print or save as PDF
@@ -252,8 +320,11 @@ export default function FullReportPage() {
           <div className="banner warn no-print">
             <Icon name="Warning2" />
             <span>
-              Draft: {checklist.needsYou > 0 && `${checklist.needsYou} values to confirm. `}
-              {checklist.done < checklist.total && `${checklist.total - checklist.done} test${checklist.total - checklist.done === 1 ? "" : "s"} missing. `}
+              Draft:{" "}
+              {checklist.needsYou > 0 &&
+                `${checklist.needsYou} values to confirm. `}
+              {checklist.done < checklist.total &&
+                `${checklist.total - checklist.done} test${checklist.total - checklist.done === 1 ? "" : "s"} missing. `}
               The printout is marked DRAFT until this is done.
             </span>
           </div>
@@ -331,7 +402,8 @@ export default function FullReportPage() {
             <Sheet title={title} org={org}>
               <h3>{num("intro")} Introduction</h3>
               <p>
-                The report of the geotechnical investigation for {v?.projectName}
+                The report of the geotechnical investigation for{" "}
+                {v?.projectName}
                 {where ? ` at ${where}` : ""} is presented herein.
               </p>
               <h4>Scope of work</h4>
@@ -350,7 +422,10 @@ export default function FullReportPage() {
               <h3>{num("subsoil")} Subsoil conditions and groundwater</h3>
               {nar.stratigraphy.length > 0 && (
                 <>
-                  <p>The stratigraphy of the subsurface deposits, as logged in the holes, is summarised in Table {tno("strata")}.</p>
+                  <p>
+                    The stratigraphy of the subsurface deposits, as logged in
+                    the holes, is summarised in Table {tno("strata")}.
+                  </p>
                   <p className="caption">Table {tno("strata")}: Stratigraphy</p>
                   <table className="paper-table">
                     <thead>
@@ -374,7 +449,9 @@ export default function FullReportPage() {
               )}
               {nar.groundwater.length > 0 && (
                 <>
-                  <p className="caption">Table {tno("water")}: Groundwater level</p>
+                  <p className="caption">
+                    Table {tno("water")}: Groundwater level
+                  </p>
                   <table className="paper-table">
                     <thead>
                       <tr>
@@ -396,14 +473,21 @@ export default function FullReportPage() {
               {hasLogs && (
                 <>
                   <ProfileChart holes={r.holes} />
-                  <p className="caption">Fig. 1: Borehole and trial pit profiles</p>
+                  <p className="caption">
+                    Fig. 1: Borehole and trial pit profiles
+                  </p>
                 </>
               )}
             </Sheet>
 
             <Sheet title={title} org={org}>
               <h3>{num("lab")} Laboratory testing</h3>
-              <p>Laboratory tests were carried out on the samples from the boreholes and trial pits to confirm the field identification and to measure the properties used in design. The tests carried out include:</p>
+              <p>
+                Laboratory tests were carried out on the samples from the
+                boreholes and trial pits to confirm the field identification and
+                to measure the properties used in design. The tests carried out
+                include:
+              </p>
               <ul className="bullets">
                 {nar.tests.map((t) => (
                   <li key={t}>{t}</li>
@@ -412,7 +496,9 @@ export default function FullReportPage() {
               <p>The results are summarised in Appendix A.</p>
               {hasClass && (
                 <>
-                  <p className="caption">Table {tno("class")}: Soil classification</p>
+                  <p className="caption">
+                    Table {tno("class")}: Soil classification
+                  </p>
                   <table className="paper-table num">
                     <thead>
                       <tr>
@@ -457,21 +543,35 @@ export default function FullReportPage() {
               <Sheet title={title} org={org} className="wide">
                 <h3>{num("bearing")} Bearing capacity values</h3>
                 <p>
-                  The allowable bearing pressure depends on the shear strength of the soil and on the depth and size of the foundation. It is worked out from the laboratory
-                  shear box results at each sample depth with Terzaghi&apos;s equation, q_ult = c·Nc + γ·D·Nq + ½·γ·B·Nγ, for a footing width B = {f.width} m, and divided by
-                  a factor of safety of {f.fos}.
+                  The allowable bearing pressure depends on the shear strength
+                  of the soil and on the depth and size of the foundation. It is
+                  worked out from the laboratory shear box results at each
+                  sample depth with Terzaghi&apos;s equation, q_ult = c·Nc +
+                  γ·D·Nq + ½·γ·B·Nγ, for a footing width B = {f.width} m, and
+                  divided by a factor of safety of {f.fos}.
                 </p>
-                <p className="caption">Table {tno("bearing")}: Bearing capacity analysis from laboratory results</p>
+                <p className="caption">
+                  Table {tno("bearing")}: Bearing capacity analysis from
+                  laboratory results
+                </p>
                 <BearingTable rows={f.rows} fos={f.fos} />
-                {f.rows.some((x) => x.gammaAssumed) && <p className="small">* Unit weight assumed: not measured for this sample.</p>}
+                {f.rows.some((x) => x.gammaAssumed) && (
+                  <p className="small">
+                    * Unit weight assumed: not measured for this sample.
+                  </p>
+                )}
                 <BearingChart rows={f.rows} averages={f.averages} />
-                <p className="caption">Fig. {hasLogs ? 2 : 1}: Allowable bearing pressure against depth</p>
+                <p className="caption">
+                  Fig. {hasLogs ? 2 : 1}: Allowable bearing pressure against
+                  depth
+                </p>
                 <p>
                   The average allowable bearing pressure is{" "}
                   {f.averages.map((a, i) => (
                     <span key={a.depth}>
                       {i > 0 && (i === f.averages.length - 1 ? " and " : ", ")}
-                      <b>{a.qa.toFixed(2)} kN/m²</b> at {a.label} m ({a.holes.join(", ")})
+                      <b>{a.qa.toFixed(2)} kN/m²</b> at {a.label} m (
+                      {a.holes.join(", ")})
                     </span>
                   ))}
                   .
@@ -483,9 +583,13 @@ export default function FullReportPage() {
               <Sheet title={title} org={org}>
                 <h3>{num("settle")} Settlement analysis</h3>
                 <p>
-                  Consolidation settlement is the volume reduction of the soil as pore water is squeezed out under the foundation load. It is worked out for an isolated pad
-                  footing {f.padWidth} m × {f.padWidth} m as ρc = Σ mv·Δσ·H over a depth of 2B below the footing, with the stress Δσ spread at 2 vertical to 1 horizontal.
-                  For pad footings the usual limits are 50 mm total and 25 mm differential settlement (about half the total).
+                  Consolidation settlement is the volume reduction of the soil
+                  as pore water is squeezed out under the foundation load. It is
+                  worked out for an isolated pad footing {f.padWidth} m ×{" "}
+                  {f.padWidth} m as ρc = Σ mv·Δσ·H over a depth of 2B below the
+                  footing, with the stress Δσ spread at 2 vertical to 1
+                  horizontal. For pad footings the usual limits are 50 mm total
+                  and 25 mm differential settlement (about half the total).
                 </p>
                 {f.settlement!.map((c) => (
                   <div key={c.depth} className="settle">
@@ -533,7 +637,8 @@ export default function FullReportPage() {
                     <p>
                       {c.total !== null && (
                         <>
-                          Total settlement {c.total.toFixed(1)} mm; differential about {(c.total / 2).toFixed(1)} mm.{" "}
+                          Total settlement {c.total.toFixed(1)} mm; differential
+                          about {(c.total / 2).toFixed(1)} mm.{" "}
                         </>
                       )}
                       {c.note}
@@ -557,11 +662,16 @@ export default function FullReportPage() {
                   ))}
                 </ol>
               ) : (
-                <p>Upload the shear box results to work out the bearing capacity and the footing recommendation.</p>
+                <p>
+                  Upload the shear box results to work out the bearing capacity
+                  and the footing recommendation.
+                </p>
               )}
               <p className="small muted">
-                Classification: USCS (ASTM D2487) and AASHTO M 145. Bearing capacity: Terzaghi (1943), Nγ after Kumbhojkar (1993). Values not yet confirmed by the
-                engineer are included as read from the lab sheets.
+                Classification: USCS (ASTM D2487) and AASHTO M 145. Bearing
+                capacity: Terzaghi (1943), Nγ after Kumbhojkar (1993). Values
+                not yet confirmed by the engineer are included as read from the
+                lab sheets.
               </p>
             </Sheet>
 
@@ -573,7 +683,10 @@ export default function FullReportPage() {
 
             {sptHoles.length > 0 && (
               <Sheet title={title} org={org}>
-                <h3>Appendix {app("spt")}: Standard Penetration Test, N-values against depth</h3>
+                <h3>
+                  Appendix {app("spt")}: Standard Penetration Test, N-values
+                  against depth
+                </h3>
                 <div className="chart-grid">
                   {sptHoles.map((h) => (
                     <SptChart key={h.code} hole={h} />
@@ -584,7 +697,9 @@ export default function FullReportPage() {
 
             {gradingHoles.length > 0 && (
               <Sheet title={title} org={org}>
-                <h3>Appendix {app("psd")}: Particle size distribution curves</h3>
+                <h3>
+                  Appendix {app("psd")}: Particle size distribution curves
+                </h3>
                 <div className="chart-stack">
                   {gradingHoles.map(([hole, list]) => (
                     <GradingChart key={hole} samples={list} title={hole} />
@@ -597,15 +712,63 @@ export default function FullReportPage() {
               <Sheet title={title} org={org}>
                 <h3>Appendix {app("pl")}: Plasticity chart</h3>
                 <PlasticityChart samples={r.samples} />
-                <p className="small">A-line: PI = 0.73 (LL − 20). Samples above the A-line are clays (C), below it silts (M); LL ≥ 50% is high plasticity (H).</p>
+                <p className="small">
+                  A-line: PI = 0.73 (LL − 20). Samples above the A-line are
+                  clays (C), below it silts (M); LL ≥ 50% is high plasticity
+                  (H).
+                </p>
               </Sheet>
             )}
+
+            {pages(flowSamples, 6).map((list, i) => (
+              <Sheet key={`flow${i}`} title={title} org={org}>
+                <h3>
+                  Appendix {app("flow")}: Liquid limit flow curves
+                  {i > 0 ? " (continued)" : ""}
+                </h3>
+                <div className="chart-pair">
+                  {list.map((s) => (
+                    <FlowCurveChart key={s.code} sample={s} />
+                  ))}
+                </div>
+                {i === 0 && (
+                  <p className="small">
+                    Casagrande trials as recorded by the lab. The line is the
+                    best fit of water content against log N; the liquid limit is
+                    read at 25 blows.
+                  </p>
+                )}
+              </Sheet>
+            ))}
+
+            {pages(compSamples, 6).map((list, i) => (
+              <Sheet key={`comp${i}`} title={title} org={org}>
+                <h3>
+                  Appendix {app("comp")}: Compaction curves
+                  {i > 0 ? " (continued)" : ""}
+                </h3>
+                <div className="chart-pair">
+                  {list.map((s) => (
+                    <CompactionChart key={s.code} sample={s} />
+                  ))}
+                </div>
+                {i === 0 && (
+                  <p className="small">
+                    Dry density against moisture content for each compaction
+                    point; the dashed lines mark the maximum dry density and
+                    optimum moisture content.
+                  </p>
+                )}
+              </Sheet>
+            ))}
 
             {hasShear && (
               <Sheet title={title} org={org}>
                 <h3>Appendix {app("sh")}: Shear strength (direct shear box)</h3>
                 <ShearChart samples={r.samples} />
-                <p className="small">Failure envelopes τ = c + σ·tan φ from the shear box results.</p>
+                <p className="small">
+                  Failure envelopes τ = c + σ·tan φ from the shear box results.
+                </p>
               </Sheet>
             )}
           </div>
@@ -613,4 +776,10 @@ export default function FullReportPage() {
       </main>
     </AppShell>
   );
+}
+
+function pages<T>(list: T[], size: number) {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
 }

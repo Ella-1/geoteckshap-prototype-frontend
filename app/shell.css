@@ -1218,6 +1218,19 @@ table.results td.open {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 12px;
 }
+.chart-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px 16px;
+}
+.chart-pair .chart {
+  margin: 4px 0;
+}
+.chart-note {
+  font-size: 11px;
+  color: #555;
+  margin-top: 2px;
+}
 .chart-stack {
   display: grid;
   gap: 16px;
@@ -1297,6 +1310,17 @@ table.results td.open {
   .chart svg {
     max-height: 120mm;
   }
+  .chart-pair {
+    grid-template-columns: 1fr 1fr;
+    gap: 0 10mm;
+  }
+  .chart-pair .chart svg {
+    max-height: 56mm;
+  }
+  .chart-note {
+    font-size: 9px;
+    line-height: 1.25;
+  }
 }
 @media print {
   :root {
@@ -1311,4 +1335,7 @@ table.results td.open {
     justify-content: center;
     align-items: center;
   }
+}
+.chart-note.warn {
+  color: #a3470f;
 }
