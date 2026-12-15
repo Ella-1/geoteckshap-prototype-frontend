@@ -956,13 +956,13 @@ export function FlowCurveChart({ sample }: { sample: ReportSample }) {
         ))}
       </svg>
       {fit.b >= 0 && (
-        <figcaption className="chart-note warn">
+        <figcaption className="chart-note warn no-print">
           Water content should fall as the blows rise. These trials do not, so
           check them with the lab.
         </figcaption>
       )}
       {plBad && (
-        <figcaption className="chart-note warn">
+        <figcaption className="chart-note warn no-print">
           The plastic limit ({sample.pl}%) is not below the liquid limit. Check
           it with the lab.
         </figcaption>
@@ -1086,7 +1086,7 @@ export function CompactionChart({ sample }: { sample: ReportSample }) {
         ))}
       </svg>
       {!onePeak && (
-        <figcaption className="chart-note warn">
+        <figcaption className="chart-note warn no-print">
           The points do not rise to a single peak. Check the readings with the
           lab.
         </figcaption>
@@ -1187,13 +1187,10 @@ export function ShearBoxChart({ sample }: { sample: ReportSample }) {
           </circle>
         ))}
       </svg>
-      {lab && (
-        <figcaption className={differs ? "chart-note warn" : "chart-note"}>
-          Line of best fit through the tests. The lab sheet gives c = {lab.c}{" "}
-          kN/m², φ = {lab.phi}°
-          {differs
-            ? ", which does not match the plotted tests. Check it with the lab."
-            : "."}
+      {lab && differs && (
+        <figcaption className="chart-note warn no-print">
+          The lab sheet gives c = {lab.c} kN/m², φ = {lab.phi}°, which does not
+          match the plotted tests.
         </figcaption>
       )}
     </figure>
@@ -1292,9 +1289,6 @@ export function ConsolidationChart({ sample }: { sample: ReportSample }) {
           : `Load steps: ${steps.join(", ")} kN/m².`}
         {sample.mv !== null
           ? ` mv = ${Number(sample.mv.toPrecision(3))} m²/MN.`
-          : ""}
-        {zoom
-          ? ` The specimen had compressed ${Number(minLater.toFixed(2))} mm by the first reading, so the plot starts there.`
           : ""}
       </figcaption>
     </figure>
@@ -1436,9 +1430,7 @@ export function HoleLog({
           {hole.code}
         </text>
         <text x={col.end} y={16} fontSize="10" fill={MUTED} textAnchor="end">
-          {hole.water !== null
-            ? `Water struck at ${hole.water} m`
-            : "Groundwater: not in the files"}
+          {hole.water !== null ? `Water struck at ${hole.water} m` : ""}
         </text>
         <rect
           x={col.depth}
@@ -1519,18 +1511,6 @@ export function HoleLog({
             </g>
           );
         })}
-        {hole.layers.length === 0 && (
-          <text x={col.desc + 6} y={M.top + 16} fontSize="9.5" fill={MUTED}>
-            {wrap(
-              "The soil was not described in the files. Upload the field log sheet to fill this in.",
-              52,
-            ).map((t, k) => (
-              <tspan key={k} x={col.desc + 6} dy={k ? 11 : 0}>
-                {t}
-              </tspan>
-            ))}
-          </text>
-        )}
         {placed.map((s) => {
           const d = s.depth ?? 0;
           const tests = wrap(testsOf(s).join(", "), 30);

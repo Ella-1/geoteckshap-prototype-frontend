@@ -204,7 +204,7 @@ async function pairs(el: HTMLElement, textCm: number, out: Block[]) {
         }),
       );
     for (const f of row) {
-      f.querySelectorAll("figcaption").forEach((c) =>
+      f.querySelectorAll("figcaption:not(.no-print)").forEach((c) =>
         out.push(
           new Paragraph({ children: runs(c, { size: 16, italics: true }) }),
         ),

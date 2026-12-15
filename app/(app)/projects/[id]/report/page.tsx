@@ -165,6 +165,53 @@ function LabSummary({
   if (rows.length === 0) return <p>No laboratory results yet.</p>;
   const np = (s: ReportSample, v: number | null, d = 1) =>
     s.nonPlastic ? "NP" : n(v, d);
+  const us = classLabel === "USCS";
+  // Only the tests that were run get a column.
+  type Col = {
+    group: string;
+    head: string;
+    cell: (s: ReportSample) => string;
+  };
+  const all: Col[] = [
+    { group: "", head: "w (%)", cell: (s) => n(s.moisture, 1) },
+    { group: "", head: "Gs", cell: (s) => n(s.gs, 2) },
+    { group: "Atterberg limits", head: "LL (%)", cell: (s) => np(s, s.ll) },
+    { group: "Atterberg limits", head: "PL (%)", cell: (s) => np(s, s.pl) },
+    { group: "Atterberg limits", head: "PI (%)", cell: (s) => np(s, s.pi) },
+    {
+      group: "% passing",
+      head: us ? "#10 (2 mm)" : "2 mm",
+      cell: (s) => n(s.passing2, 1),
+    },
+    {
+      group: "% passing",
+      head: us ? "#40 (425 µm)" : "425 µm",
+      cell: (s) => n(s.passing425, 1),
+    },
+    {
+      group: "% passing",
+      head: us ? "#200 (75 µm)" : "75 µm",
+      cell: (s) => n(s.fines, 1),
+    },
+    { group: "Consolidation", head: "Cv (m²/yr)", cell: (s) => n(s.cv, 1) },
+    { group: "Consolidation", head: "Mv (m²/MN)", cell: (s) => n(s.mv, 3) },
+    { group: "", head: "γ (kN/m³)", cell: (s) => n(s.unitWeight, 2) },
+    { group: "Shear box", head: "C (kN/m²)", cell: (s) => n(s.cohesion, 0) },
+    { group: "Shear box", head: "φ (°)", cell: (s) => n(s.phi, 0) },
+    { group: "Compaction", head: "MDD (Mg/m³)", cell: (s) => n(s.mdd, 2) },
+    { group: "Compaction", head: "OMC (%)", cell: (s) => n(s.omc, 1) },
+  ];
+  const cols = all.filter((c) =>
+    rows.some((s) => !["", "–", "-"].includes(c.cell(s))),
+  );
+  const hasDesc = rows.some((s) => s.layer || s.class.name);
+  const hasClass = rows.some((s) => s.class.symbol);
+  const groups: { name: string; span: number; head: string }[] = [];
+  for (const c of cols) {
+    const last = groups[groups.length - 1];
+    if (c.group && last && last.name === c.group) last.span++;
+    else groups.push({ name: c.group, span: 1, head: c.head });
+  }
   return (
     <div className="table-wrap">
       <table className="paper-table num tight">
@@ -173,30 +220,26 @@ function LabSummary({
             <th rowSpan={2}>S/N</th>
             <th rowSpan={2}>Location</th>
             <th rowSpan={2}>Depth (m)</th>
-            <th rowSpan={2}>Description</th>
-            <th rowSpan={2}>w (%)</th>
-            <th rowSpan={2}>Gs</th>
-            <th colSpan={3}>Atterberg limits</th>
-            <th colSpan={3}>% passing</th>
-            <th colSpan={2}>Consolidation</th>
-            <th rowSpan={2}>γ (kN/m³)</th>
-            <th colSpan={2}>Shear box</th>
-            <th colSpan={2}>Compaction</th>
-            <th rowSpan={2}>{classLabel}</th>
+            {hasDesc && <th rowSpan={2}>Description</th>}
+            {groups.map((g) =>
+              g.name ? (
+                <th key={g.name} colSpan={g.span}>
+                  {g.name}
+                </th>
+              ) : (
+                <th key={g.head} rowSpan={2}>
+                  {g.head}
+                </th>
+              ),
+            )}
+            {hasClass && <th rowSpan={2}>{classLabel}</th>}
           </tr>
           <tr>
-            <th>LL (%)</th>
-            <th>PL (%)</th>
-            <th>PI (%)</th>
-            <th>{classLabel === "USCS" ? "#10 (2 mm)" : "2 mm"}</th>
-            <th>{classLabel === "USCS" ? "#40 (425 µm)" : "425 µm"}</th>
-            <th>{classLabel === "USCS" ? "#200 (75 µm)" : "75 µm"}</th>
-            <th>Cv (m²/yr)</th>
-            <th>Mv (m²/MN)</th>
-            <th>C (kN/m²)</th>
-            <th>φ (°)</th>
-            <th>MDD (Mg/m³)</th>
-            <th>OMC (%)</th>
+            {cols
+              .filter((c) => c.group)
+              .map((c) => (
+                <th key={c.head}>{c.head}</th>
+              ))}
           </tr>
         </thead>
         <tbody>
@@ -210,23 +253,11 @@ function LabSummary({
                   </th>
                 )}
                 <td>{s.depth ?? ""}</td>
-                <td className="text">{s.layer || s.class.name}</td>
-                <td>{n(s.moisture, 1)}</td>
-                <td>{n(s.gs, 2)}</td>
-                <td>{np(s, s.ll)}</td>
-                <td>{np(s, s.pl)}</td>
-                <td>{np(s, s.pi)}</td>
-                <td>{n(s.passing2, 1)}</td>
-                <td>{n(s.passing425, 1)}</td>
-                <td>{n(s.fines, 1)}</td>
-                <td>{n(s.cv, 1)}</td>
-                <td>{n(s.mv, 3)}</td>
-                <td>{n(s.unitWeight, 2)}</td>
-                <td>{n(s.cohesion, 0)}</td>
-                <td>{n(s.phi, 0)}</td>
-                <td>{n(s.mdd, 2)}</td>
-                <td>{n(s.omc, 1)}</td>
-                <td>{s.class.symbol}</td>
+                {hasDesc && <td className="text">{s.layer || s.class.name}</td>}
+                {cols.map((c) => (
+                  <td key={c.head}>{c.cell(s)}</td>
+                ))}
+                {hasClass && <td>{s.class.symbol}</td>}
               </tr>
             )),
           )}
@@ -305,11 +336,7 @@ export default function FullReportPage() {
           .map((code) => ({ code, layers: [], spt: [], water: null })),
       ]
     : [];
-  const logHoles = holeList.filter(
-    (h) =>
-      h.layers.length > 0 ||
-      r?.samples.some((s) => s.hole === h.code && s.depth !== null),
-  );
+  const logHoles = holeList.filter((h) => h.layers.length > 0);
   // Shallow pits share a sheet two at a time; a deep hole gets a sheet to itself.
   const logPages: ReportHole[][] = [];
   let shared = false; // the last sheet has room for one more shallow pit
@@ -334,16 +361,35 @@ export default function FullReportPage() {
     r?.samples.filter((s) => s.moisture !== null || s.gs !== null) ?? [];
 
   // Numbered like a practice report; sections without data are left out and the numbers close up.
+  const mgHas = {
+    w: mgSamples.some((s) => s.moisture !== null),
+    gs: mgSamples.some((s) => s.gs !== null),
+    n: mgSamples.some((s) => s.moistureN > 1),
+  };
+  const hasSubsoil =
+    (nar?.stratigraphy.length ?? 0) > 0 ||
+    (nar?.groundwater.length ?? 0) > 0 ||
+    hasLogs;
+  // Figures are numbered in the order they appear.
+  const figs = [
+    ...(located ? ["map"] : []),
+    ...(hasLogs ? ["profile"] : []),
+    "bearing",
+  ];
+  const fno = (key: string) => figs.indexOf(key) + 1;
+  const settled = f?.settlement?.filter((c) => c.total !== null) ?? [];
   const sections: { key: string; title: string }[] = [
     { key: "intro", title: "Introduction" },
     ...(hasSite
       ? [{ key: "site", title: "Site location, topography and geology" }]
       : []),
     { key: "field", title: "Geotechnical investigations" },
-    { key: "subsoil", title: "Subsoil conditions and groundwater" },
+    ...(hasSubsoil
+      ? [{ key: "subsoil", title: "Subsoil conditions and groundwater" }]
+      : []),
     { key: "lab", title: "Laboratory testing" },
     ...(f ? [{ key: "bearing", title: "Bearing capacity values" }] : []),
-    ...(f?.settlement?.length
+    ...(settled.length
       ? [{ key: "settle", title: "Settlement analysis" }]
       : []),
     { key: "disc", title: "Foundation discussion and recommendations" },
@@ -624,7 +670,7 @@ export default function FullReportPage() {
                       <SiteMap
                         lat={lat}
                         lng={lng}
-                        caption="Figure 1: Site location plan"
+                        caption={`Fig. ${fno("map")}: Site location plan`}
                       />
                     </>
                   )}
@@ -652,7 +698,9 @@ export default function FullReportPage() {
                 <p key={p}>{p}</p>
               ))}
 
-              <h3>{num("subsoil")} Subsoil conditions and groundwater</h3>
+              {hasSubsoil && (
+                <h3>{num("subsoil")} Subsoil conditions and groundwater</h3>
+              )}
               {nar.stratigraphy.length > 0 && (
                 <>
                   <p>
@@ -707,7 +755,7 @@ export default function FullReportPage() {
                 <>
                   <ProfileChart holes={r.holes} />
                   <p className="caption">
-                    Fig. 1: Borehole and trial pit profiles
+                    Fig. {fno("profile")}: Borehole and trial pit profiles
                   </p>
                 </>
               )}
@@ -815,7 +863,7 @@ export default function FullReportPage() {
                   label={`${f.qaName.charAt(0).toUpperCase()}${f.qaName.slice(1)} ${f.qaSymbol} (kN/m²)`}
                 />
                 <p className="caption">
-                  Fig. {hasLogs ? 2 : 1}:{" "}
+                  Fig. {fno("bearing")}:{" "}
                   {f.qaName.charAt(0).toUpperCase() + f.qaName.slice(1)} against
                   depth
                 </p>
@@ -833,7 +881,7 @@ export default function FullReportPage() {
               </Sheet>
             )}
 
-            {f && (f.settlement?.length ?? 0) > 0 && (
+            {f && settled.length > 0 && (
               <Sheet title={title} org={org}>
                 <h3>{num("settle")} Settlement analysis</h3>
                 <p>
@@ -845,7 +893,7 @@ export default function FullReportPage() {
                   horizontal. For pad footings the usual limits are 50 mm total
                   and 25 mm differential settlement (about half the total).
                 </p>
-                {f.settlement!.map((c) => (
+                {settled.map((c) => (
                   <div key={c.depth} className="settle">
                     <h4>Foundation level {c.depth} m</h4>
                     <dl className="kv">
@@ -908,18 +956,15 @@ export default function FullReportPage() {
               {nar.discussion.map((p) => (
                 <p key={p}>{p}</p>
               ))}
-              <h4>Recommendations</h4>
-              {nar.recommendations.length > 0 ? (
-                <ol className="bullets">
-                  {nar.recommendations.map((p) => (
-                    <li key={p}>{p}</li>
-                  ))}
-                </ol>
-              ) : (
-                <p>
-                  Upload the shear box results to work out the bearing capacity
-                  and the footing recommendation.
-                </p>
+              {nar.recommendations.length > 0 && (
+                <>
+                  <h4>Recommendations</h4>
+                  <ol className="bullets">
+                    {nar.recommendations.map((p) => (
+                      <li key={p}>{p}</li>
+                    ))}
+                  </ol>
+                </>
               )}
               <p className="small muted">
                 {r.standard.classNote}{" "}
@@ -932,8 +977,6 @@ export default function FullReportPage() {
                       ec7: "Bearing resistance: EN 1997-1 Annex D, Design Approach 1 Combination 2.",
                     }[f.method]
                   : ""}{" "}
-                Values not yet confirmed by the engineer are included as read
-                from the lab sheets.
               </p>
               <h4>References</h4>
               <ol className="refs small">
@@ -987,9 +1030,9 @@ export default function FullReportPage() {
                       <th>Location</th>
                       <th>Sample</th>
                       <th>Depth (m)</th>
-                      <th>Natural moisture content (%)</th>
-                      <th>Determinations</th>
-                      <th>Specific gravity Gs</th>
+                      {mgHas.w && <th>Natural moisture content (%)</th>}
+                      {mgHas.n && <th>Determinations</th>}
+                      {mgHas.gs && <th>Specific gravity Gs</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -998,9 +1041,13 @@ export default function FullReportPage() {
                         <td>{s.hole || "–"}</td>
                         <td>{s.code}</td>
                         <td>{s.depth ?? "–"}</td>
-                        <td>{s.moisture ?? "–"}</td>
-                        <td>{s.moisture !== null ? s.moistureN || 1 : "–"}</td>
-                        <td>{s.gs ?? "–"}</td>
+                        {mgHas.w && <td>{s.moisture ?? "–"}</td>}
+                        {mgHas.n && (
+                          <td>
+                            {s.moisture !== null ? s.moistureN || 1 : "–"}
+                          </td>
+                        )}
+                        {mgHas.gs && <td>{s.gs ?? "–"}</td>}
                       </tr>
                     ))}
                   </tbody>
@@ -1011,8 +1058,9 @@ export default function FullReportPage() {
                   {r.standard.code === "ASTM"
                     ? "ASTM D2216 and D854"
                     : "BS 1377-2:1990"}
-                  ). Where the lab made more than one determination the mean is
-                  given.
+                  ).
+                  {mgHas.n &&
+                    " Where more than one determination was made the mean is given."}
                 </p>
               </Sheet>
             )}
